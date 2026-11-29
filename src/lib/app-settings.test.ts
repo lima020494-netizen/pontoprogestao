@@ -30,9 +30,8 @@ test("logo rejects script protocols and SVG content", () => {
   assert.equal(appSettingsSchema.safeParse({...resolveAppSettings(null),logo_url:"javascript:alert(1)"}).success,false);
   assert.equal(appSettingsSchema.safeParse({...resolveAppSettings(null),logo_url:"data:image/svg+xml;base64,AAAA"}).success,false);
 });
-test("global settings authorization requires master plus admin plus reserve confirmation", () => {
-  assert.equal(canSaveDeveloperInfo("pontoprogestao@gmail.com",true,"1000"),true);
-  assert.equal(canSaveDeveloperInfo("other@example.com",true,"1000"),false);
-  assert.equal(canSaveDeveloperInfo("pontoprogestao@gmail.com",false,"1000"),false);
-  assert.equal(canSaveDeveloperInfo("pontoprogestao@gmail.com",true,"1234"),false);
+test("global settings authorization requires master plus server-validated admin, without PIN", () => {
+  assert.equal(canSaveDeveloperInfo("pontoprogestao@gmail.com",true),true);
+  assert.equal(canSaveDeveloperInfo("other@example.com",true),false);
+  assert.equal(canSaveDeveloperInfo("pontoprogestao@gmail.com",false),false);
 });

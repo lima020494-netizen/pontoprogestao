@@ -10,6 +10,6 @@ export const developerInfoSchema = z.object({
   logo: z.string().max(1400000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
 });
 
-export function canSaveDeveloperInfo(email: string, isAdmin: boolean, pin: string) {
-  return email.toLowerCase() === MASTER_EMAIL && isAdmin && pin === "1000";
+export function canSaveDeveloperInfo(email: string, isAdmin: boolean) {
+  return email.toLowerCase() === MASTER_EMAIL && isAdmin;
 }

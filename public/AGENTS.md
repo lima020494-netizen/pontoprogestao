@@ -1,0 +1,2 @@
+- Keep gestor-hub and gestor-body unique and never replace cloud data with session caches; they belong to the shared HTML engine.
+- Exclude #tela-gestor from dialog sizing/alignment/animation rules and reset its scroll before and after deferred navigation; one vertical scroll owner keeps the header sticky on Android.

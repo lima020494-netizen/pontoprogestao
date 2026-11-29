@@ -1,5 +1,11 @@
 # Roadmap
 
+## Ajustes de 29/11 (prévia, sem publicar)
+- [x] Isolar diálogos da página do Gestor; rolagem livre e retorno ao topo antes/depois de trocar abas, inclusive subabas.
+- [x] Super Admin com e-mail/senha e papel admin validado no servidor pelo acesso do próprio usuário, sem PIN secundário; manter controles de licenças, empresas e configurações.
+- [x] 302 testes aprovados; build OK; navegador em 390×844, 390×500, 768×1024 e 1280×900 confirmou rolagem até o fim, subida e reset sem overflow lateral, com cenário de apresentação isolado. Login público permanece com senha e listar sem sessão retorna 401. Apuração, NSR, auditoria, fila e sincronização não alterados; sem publicar.
+- [ ] Validar login real e leitura/controle de licenças autenticados: sessão não disponível para Supabase externo; conexão de consulta do Supabase expirada. Nenhum dado real foi alterado.
+
 ## Revisão cruzada da regra de intervalos (prévia, sem publicar)
 - [x] Relatórios, ranking/conformidade, PDF geral e ficha 1-on-1 usam o span real entrada–saída e os mesmos tipos/supressões corrigidos.
 - [x] Folha individual/lote/portal/link/ZIP, XML e AFD/AEJ compartilham os documentos fiscais existentes; sincronização Supabase e rotas de servidor não possuem outra apuração de intervalo. Cadastro e registro de batidas não bloqueiam o pré-assinalado.

@@ -133,10 +133,10 @@ th{background:#eef2f9;font-size:11.5px;text-transform:uppercase;letter-spacing:.
 .modal .inner{background:var(--bg);width:100%;max-width:1280px;border-radius:16px;padding:12px;margin:10px 0;box-shadow:0 18px 48px rgba(8,18,36,.22)}
 @keyframes sheet-up{from{transform:translateY(48px);opacity:.5}to{transform:none;opacity:1}}
 @media(max-width:640px){
-  .modal{align-items:flex-end;padding:0}
-  .modal .inner{border-radius:20px 20px 0 0;margin:0;max-width:100%;max-height:88vh;overflow:auto;padding:8px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -14px 36px rgba(8,18,36,.3)}
-  .modal .inner::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#c3ccdb;margin:2px auto 10px}
-  .modal:not(.hidden) .inner{animation:sheet-up .28s ease-out}
+  .modal:not(#tela-gestor){align-items:flex-end;padding:0}
+  .modal:not(#tela-gestor) .inner{border-radius:20px 20px 0 0;margin:0;max-width:100%;max-height:88vh;overflow:auto;padding:8px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -14px 36px rgba(8,18,36,.3)}
+  .modal:not(#tela-gestor) .inner::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#c3ccdb;margin:2px auto 10px}
+  .modal:not(.hidden):not(#tela-gestor) .inner{animation:sheet-up .28s ease-out}
 }
 .modal.small .inner{max-width:420px;background:#fff;padding:20px}
 .tabs{display:flex;gap:6px;overflow:auto;padding-bottom:6px}
@@ -1015,7 +1015,7 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
 @media(max-width:760px){.mv-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mv-kpi{padding:14px}.mv-kpi strong{font-size:26px}.mv-grid{grid-template-columns:1fr}.mv-hero{padding:20px}#gestor-hub .mv-hero h2{font-size:21px}}
 @media(max-width:639px){
  html,body{overflow-x:hidden}
- #tela-gestor,#tela-gestor .inner{overflow-x:hidden;max-width:100vw}
+ #tela-gestor{overflow-x:hidden;max-width:100vw}
  #tela-gestor .inner>.gestor-head{position:sticky;top:0;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))}
  #tela-gestor .mv-hide-mobile{display:none!important}
  #tela-gestor .manager-support-fab{display:none!important}
@@ -1038,12 +1038,13 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
 
 /* Polimento Atalaia 28/11 — somente visual */
 :root{--at-soft:#E8F1F8;--at-soft-line:#D3E3EF;--at-gold-soft:#FFF4DA;--at-ease:cubic-bezier(.22,.8,.3,1)}
-.modal:not(.hidden){animation:at-fade .2s ease-out}
+.modal:not(.hidden):not(#tela-gestor){animation:at-fade .2s ease-out}
 @keyframes at-fade{from{background:rgba(8,18,36,0)}to{}}
 @keyframes at-pop{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
-@media(min-width:641px){.modal:not(.hidden):not(#tela-gestor)>.inner{animation:at-pop .24s var(--at-ease)}.modal{padding-top:max(12px,env(safe-area-inset-top))}}
+@media(min-width:641px){.modal:not(.hidden):not(#tela-gestor)>.inner{animation:at-pop .24s var(--at-ease)}.modal:not(#tela-gestor){padding-top:max(12px,env(safe-area-inset-top))}}
 .modal:not(#tela-gestor) .inner{max-height:calc(100dvh - 24px - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain}
-#tela-gestor.modal,#tela-gestor.modal>.inner,#tela-gestor .inner{height:auto;max-height:none;overscroll-behavior:auto}
+#tela-gestor.modal{align-items:flex-start;justify-content:center;height:auto;max-height:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:auto;scroll-behavior:auto;-webkit-overflow-scrolling:touch}
+#tela-gestor.modal>.inner{height:auto;max-height:none;min-height:100%;overflow:visible;overscroll-behavior:auto;animation:none;flex-shrink:0}
 .modal.small .inner{border-radius:20px;box-shadow:0 24px 60px rgba(3,68,108,.22)}
 .modal:not(#tela-gestor) .inner .btn{transition:background-color .18s,box-shadow .18s,transform .12s}
 .modal:not(#tela-gestor) .inner .btn:active{transform:scale(.98)}
@@ -2079,14 +2080,15 @@ function renderPainelDia(){
  if(busca){const i=out.querySelector('[data-mv-busca]');i.value=busca;filtrarEquipeHoje(i);}
  if(foco){const el=out.querySelector(`[data-day-focus="${foco}"]`);el?.focus({preventScroll:true});if(typeof pos==='number'&&el?.setSelectionRange)el.setSelectionRange(pos,pos);}
 }
-function carregarTelaGestor(alvo,titulo,render){const id=++trocaGestor;$(alvo).innerHTML=`<section class="module-loading" role="status" aria-live="polite"><h3>${esc(titulo)}</h3><span>Carregando…</span><div class="module-loading-bar" aria-hidden="true"></div></section>`;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(id!==trocaGestor||$('tela-gestor').classList.contains('hidden'))return;render();}));}
+function resetarScrollGestor(){const tela=$('tela-gestor');if(!tela)return;tela.scrollTop=0;const inner=tela.querySelector(':scope > .inner');if(inner)inner.scrollTop=0;}
+function carregarTelaGestor(alvo,titulo,render){const id=++trocaGestor;$(alvo).innerHTML=`<section class="module-loading" role="status" aria-live="polite"><h3>${esc(titulo)}</h3><span>Carregando…</span><div class="module-loading-bar" aria-hidden="true"></div></section>`;resetarScrollGestor();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(id!==trocaGestor||$('tela-gestor').classList.contains('hidden'))return;render();resetarScrollGestor();}));}
 function pararRelogioGestor(){if(relogioGestor)clearInterval(relogioGestor);relogioGestor=null;}
 function mostrarCentralGestor(){
   pararRelogioGestor();fecharMenuGestor(false);ABA='dash';atualizarMenuGestor('dash');
   $('gestor-body').classList.remove('hidden');$('gestor-hub').classList.remove('hidden');
   destruirSeletorPeriodoPainel();destruirSeletorPeriodoRelatorios();PAINEL_INTERVALO=periodoRapidoPainel(1);$('gestor-hub').innerHTML='<div class="exec-shell mv-overview">'+painelExecutivoHTML()+visaoMovelHTML()+painelDiaHTML()+'</div>';montarSeletorPeriodoPainel();
   $('gestor-body').innerHTML='';
-  atualizarPainelExecutivo();atualizarAvatarGestor();aplicarPeriodoPainel(PAINEL_INTERVALO);relogioGestor=setInterval(atualizarPainelExecutivo,30000);$('tela-gestor').scrollTop=0;
+  atualizarPainelExecutivo();atualizarAvatarGestor();aplicarPeriodoPainel(PAINEL_INTERVALO);relogioGestor=setInterval(atualizarPainelExecutivo,30000);resetarScrollGestor();
 }
 /* Visão geral, menu de avatar e barra inferior do gestor — somente leitura e navegação. */
 const VISAO_MOVEL=PontoProOperacional.obter('gestor.visaoMovel').criar({get,esc,isoOf,brOf,addDias,dow,previstoDia:(f,d)=>previstoDia(f,d),ocorrenciaDia:(p,d)=>ocorrenciaDia(p,d),batidasDia:(p,d)=>batidasDia(p,d),buscaNaEscala:(p,d)=>buscaNaEscala(p,d)});
@@ -2106,7 +2108,7 @@ function irAba(k){
   if(k==='dev'&&!podeEditarDev())return;
   fecharMenuGestor(false);pararRelogioGestor();atualizarMenuGestor(k);
   ABA=k;destruirSeletorPeriodoPainel();destruirSeletorPeriodoRelatorios();$('gestor-hub').classList.add('hidden');$('gestor-hub').innerHTML='';$('gestor-body').classList.remove('hidden');
-  carregarTelaGestor('gestor-body',k==='kiosk'?'Terminal de ponto':MODULOS_GESTOR[k]?.nome||'Carregando',()=>{({dash:abaDash,func:abaFunc,ponto:abaPonto,folha:abaFolha,emp:abaEmp,logs:abaLogs,assin:abaAssinatura,kiosk:abaTerminalQuiosque,rel:abaRelatorios})[k]?.();});$('tela-gestor').scrollTop=0;
+  carregarTelaGestor('gestor-body',k==='kiosk'?'Terminal de ponto':MODULOS_GESTOR[k]?.nome||'Carregando',()=>{({dash:abaDash,func:abaFunc,ponto:abaPonto,folha:abaFolha,emp:abaEmp,logs:abaLogs,assin:abaAssinatura,kiosk:abaTerminalQuiosque,rel:abaRelatorios})[k]?.();});
 }
 /* Empregador/Gerenciadores dentro do gestor (reutiliza o mesmo formulário) */
 function abaEmp(){ $('empregador-form').innerHTML=''; telaEmpregador('gestor-body');
@@ -2354,7 +2356,7 @@ function abaPonto(){
   $('gestor-body').innerHTML=`${SUB==='esc'?`<div class="row"><button class="btn sm ghost" onclick="irSub('esc')">Escalas</button><button class="btn sm ghost" onclick="irSub('fer')">Feriados</button></div>`:''}<div id="sub-body"></div>`;
   irSub(SUB);
 }
-function irSub(k){SUB=k;if(k==='ban')carregarTelaGestor('sub-body','Banco de Horas',abaPonto2);else {trocaGestor++;abaPonto2();}}
+function irSub(k){SUB=k;if(k==='ban')carregarTelaGestor('sub-body','Banco de Horas',abaPonto2);else {trocaGestor++;abaPonto2();resetarScrollGestor();}}
 function abaPonto2(){
   $('gestor-body').querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.sub===SUB));
   ({fer:subFeriados,bat:subBatidas,esc:subEscala,ban:subBanco,rel:subRelatorios})[SUB]();

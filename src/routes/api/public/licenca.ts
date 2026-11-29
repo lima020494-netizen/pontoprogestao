@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
-import { canSaveDeveloperInfo, developerInfoSchema } from "@/lib/developer-info";
-import { conhecaSchema, resolveConheca } from "@/lib/conheca-content";
-import { planosSchema, resolvePlanos } from "@/lib/plans";
-import { appSettingsSchema, resolveAppSettings } from "@/lib/app-settings";
+import { canSaveDeveloperInfo } from "@/lib/developer-info";
+import { resolveConheca } from "@/lib/conheca-content";
+import { resolvePlanos } from "@/lib/plans";
+import { resolveAppSettings } from "@/lib/app-settings";
+
+import { adminSchema } from "@/lib/admin-requests";
 
 const DAY = 86400000;
 const TOLERANCIA_DIAS = 7;
 const TERMOS_VERSAO = "1.0";
-const DEV_EMAIL = "pontoprogestao@gmail.com";
 
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store, private" } });
@@ -30,11 +30,24 @@ const view = (l: Lic) => ({ ...l, estado: estado(l), carencia_ate: new Date(new 
 async function auth(request: Request) {
   const bearer = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!bearer) return null;
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin.auth.getUser(bearer);
+  const url = process.env['SUPABASE_URL'];
+  const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+  if (!url || !key) return null;
+  const { createClient } = await import('@supabase/supabase-js');
+  const caller = createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${bearer}` }, fetch: (input, init) => {
+      const headers = new Headers(init?.headers);
+      if (key.startsWith('sb_') && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization');
+      headers.set('apikey', key);
+      return fetch(input, { ...init, headers });
+    } },
+  });
+  const { data, error } = await caller.auth.getUser(bearer);
   const email = data.user?.email?.toLowerCase();
   if (error || !data.user || !email) return null;
-  const { data: role, error: roleError } = await supabaseAdmin.from("user_roles" as never).select("role").eq("user_id", data.user.id).eq("role", "admin").maybeSingle();
+  const { data: role, error: roleError } = await caller.from("user_roles").select("role").eq("user_id", data.user.id).eq("role", "admin").maybeSingle();
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // Gestor autorizado (até 4 por empresa, sem PIN): usa a licença da empresa vinculada, só com e-mail confirmado.
   let conta = email;
   if (data.user.email_confirmed_at) {
@@ -42,7 +55,7 @@ async function auth(request: Request) {
     const dono = (v as { email_dono?: string } | null)?.email_dono;
     if (dono) conta = dono.toLowerCase();
   }
-  return { db: supabaseAdmin, user: data.user, email, conta, gestorVinculado: conta !== email, isDev: !roleError && !!role && email === DEV_EMAIL };
+  return { db: supabaseAdmin, user: data.user, email, conta, gestorVinculado: conta !== email, isDev: canSaveDeveloperInfo(email, !roleError && role?.role === 'admin') };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -56,21 +69,6 @@ async function getPlanos(db: any) {
   const { data } = await db.from("app_config" as never).select("valor").eq("chave", "planos").maybeSingle();
   return resolvePlanos((data as { valor?: unknown } | null)?.valor);
 }
-
-const adminSchema = z.discriminatedUnion("acao", [
-  z.object({ acao: z.literal("dev_info"), pin: z.string(), info: developerInfoSchema }),
-  z.object({ acao: z.literal("conheca"), pin: z.string(), conteudo: conhecaSchema }),
-  z.object({ acao: z.literal("listar"), pin: z.string() }),
-  z.object({ acao: z.literal("renovar"), pin: z.string(), email: z.string().email(), dias: z.union([z.literal(30), z.literal(365)]) }),
-  z.object({ acao: z.literal("cortesia"), pin: z.string(), email: z.string().email() }),
-  z.object({ acao: z.literal("bloquear"), pin: z.string(), email: z.string().email() }),
-  z.object({ acao: z.literal("plano"), pin: z.string(), email: z.string().email(), plano: z.number().int().min(1).max(3) }),
-  z.object({ acao: z.literal("suporte_iniciar"), pin: z.string(), email: z.string().email(), motivo: z.string().trim().min(3).max(300) }),
-  z.object({ acao: z.literal("config"), pin: z.string(), pix: z.string().max(140), whatsapp: z.string().max(40),
-    precos: z.record(z.string(), z.number().nonnegative().nullable()).optional(), precosAnuais: z.record(z.string(), z.number().nonnegative().nullable()).optional() }),
-  z.object({ acao: z.literal("planos"), pin: z.string(), planos: planosSchema }),
-  z.object({ acao: z.literal("settings"), pin: z.string(), settings: appSettingsSchema }),
-]);
 
 export const Route = createFileRoute("/api/public/licenca")({
   server: {
@@ -127,7 +125,6 @@ export const Route = createFileRoute("/api/public/licenca")({
         }
         const p = adminSchema.safeParse(body);
         if (!p.success) return json({ error: "Dados inválidos." }, 400);
-        if (p.data.pin !== "1000") return json({ error: "PIN mestre inválido." }, 403);
         const d = p.data;
         if (d.acao === "settings") {
           const { error } = await a.db.from("app_settings").upsert({ id: "global", settings: d.settings });
@@ -150,7 +147,7 @@ export const Route = createFileRoute("/api/public/licenca")({
           return json({ ok: true, id: (s as { id: string }).id });
         }
         if (d.acao === "dev_info") {
-          if (!canSaveDeveloperInfo(a.email, a.isDev, d.pin)) return json({ error: "Apenas a conta master pode alterar o Sobre." }, 403);
+          if (!canSaveDeveloperInfo(a.email, a.isDev)) return json({ error: "Apenas a conta master pode alterar o Sobre." }, 403);
           const { data: previous, error: readError } = await a.db.from("app_config" as never).select("valor").eq("chave", "dev_info").maybeSingle();
           if (readError) return json({ error: "Falha ao consultar informações globais." }, 500);
           const old = ((previous as { valor?: Record<string, unknown> } | null)?.valor) || {};
@@ -159,7 +156,7 @@ export const Route = createFileRoute("/api/public/licenca")({
           return error ? json({ error: "Falha ao salvar informações globais." }, 500) : json({ ok: true, info });
         }
         if (d.acao === "conheca") {
-          if (!canSaveDeveloperInfo(a.email, a.isDev, d.pin)) return json({ error: "Apenas a conta master pode alterar a página comercial." }, 403);
+          if (!canSaveDeveloperInfo(a.email, a.isDev)) return json({ error: "Apenas a conta master pode alterar a página comercial." }, 403);
           const { error } = await a.db.from("marketing_site_content").upsert({ id: "global", content: d.conteudo });
           return error ? json({ error: "Falha ao salvar a página comercial." }, 500) : json({ ok: true });
         }

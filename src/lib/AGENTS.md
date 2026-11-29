@@ -1,0 +1,1 @@
+- Keep administrative payload validation in admin-requests.ts and master/role authorization in developer-info.ts; sharing these rules with the license endpoint prevents PIN requirements from returning.

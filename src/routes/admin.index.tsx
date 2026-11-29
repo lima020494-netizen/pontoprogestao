@@ -81,7 +81,6 @@ function Login({ outraConta, identity }: { outraConta: string | null; identity: 
 
 function Painel() {
   const [tab, setTab] = useState("empresas");
-  const [pin, setPin] = useState("");
   const [dados, setDados] = useState<Lista | null>(null);
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
@@ -90,16 +89,17 @@ function Painel() {
     const r = await fetch("/api/public/licenca", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token ?? ""}` },
-      body: JSON.stringify({ pin, ...body }),
+      body: JSON.stringify(body),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "Falha na operação.");
     return j;
-  }, [pin]);
+  }, []);
   const carregar = useCallback(async () => {
     setErro("");
     try { setDados(await api({ acao: "listar" })); } catch (e) { setErro((e as Error).message); }
   }, [api]);
+  useEffect(() => { void carregar(); }, [carregar]);
   const acao = async (acao: string, email: string, extra: Record<string, unknown> = {}) => {
     if (acao === "bloquear" && !confirm(`Bloquear ${email}? Os dados não serão apagados.`)) return;
     try { await api({ acao, email, ...extra }); carregar(); } catch (e) { alert((e as Error).message); }
@@ -122,13 +122,11 @@ function Painel() {
   if (!dados)
     return (
       <main className="grid min-h-screen place-items-center p-4">
-        <form className="admin-card w-full max-w-sm space-y-3" onSubmit={(e) => { e.preventDefault(); carregar(); }}>
-          <h1 className="text-xl font-semibold">Confirmação de segurança</h1>
-          <input className="admin-input" inputMode="numeric" type="password" placeholder="PIN mestre" value={pin} onChange={(e) => setPin(e.target.value)} />
-          <Button className="admin-btn w-full">Abrir painel</Button>
-          {erro && <p className="text-sm text-destructive">{erro}</p>}
+        <section className="admin-card w-full max-w-sm space-y-3" aria-live="polite">
+          <h1 className="text-xl font-semibold">Super Admin</h1>
+          {erro ? <><p className="text-sm text-destructive">{erro}</p><Button type="button" className="admin-btn w-full" onClick={() => void carregar()}>Tentar novamente</Button></> : <p>Carregando empresas e licenças…</p>}
           <Button type="button" className="admin-btn-ghost w-full" onClick={() => supabase.auth.signOut()}>Sair</Button>
-        </form>
+        </section>
       </main>
     );
 
