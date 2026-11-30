@@ -149,3 +149,9 @@ test('one form inserts the four punches at once and skips types the day already 
   assert.equal(bs.filter(b=>b.data==='2026-10-02').length,4);
   assert.equal(bs.filter(b=>b.data==='2026-10-03').length,4);
 });
+const planner=html.slice(html.indexOf('function planejarEsquecimento('),html.indexOf('function salvarEsquecimentoUnificado('));
+const plan=(existentes:unknown[],horas:string[])=>runInNewContext(planner+';planejarEsquecimento(existentes,campos)',{existentes,campos:horas.map(hora=>({hora,origNsr:''})),TIPOS:['Entrada','Saída Intervalo','Entrada Intervalo','Saída']});
+const maria=[{nsr:'1',hora:'09:26',tipo:'Entrada'},{nsr:'2',hora:'17:51',tipo:'Entrada Intervalo'},{nsr:'3',hora:'17:51',tipo:'Saída'}];
+test('esquecimento moves an existing punch to the correct field and adds the missing one in one save',()=>{const r=plan(maria,['09:26','17:51','18:00','17:51']);assert.deepEqual(JSON.parse(JSON.stringify(r.mover)),[{nsr:'2',antigo:'Entrada Intervalo',novo:'Saída Intervalo'}]);assert.deepEqual(JSON.parse(JSON.stringify(r.novas)),[{tipo:'Entrada Intervalo',hora:'18:00'}]);});
+test('esquecimento never drops an existing registered punch',()=>{assert.match(plan(maria,['09:26','','','17:51']).erro,/não pode ser apagada/);});
+test('esquecimento without changes is rejected',()=>{assert.match(plan(maria,['09:26','','17:51','17:51']).erro,/Nenhuma alteração/);});

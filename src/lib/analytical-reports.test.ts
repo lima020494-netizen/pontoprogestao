@@ -180,3 +180,21 @@ test('08:30–16:50 com duas batidas gera 60 min suprimidos, reduz conformidade 
     '16/11/2026', 'Segunda-feira', 'Não tirou intervalo (Sem intervalo registrado)', '08:20', '01:00', '00:00', '01:00',
   ]);
 });
+
+test('Maria: Entrada + Retorno + Saída sem Saída Intervalo cai no bloco A da ficha; pausa de 1h20 cai no bloco C', () => {
+  let n = 7000;
+  const b = (data: string, hora: string, tipo: string) => ({ pin: '1', data, hora, tipo, nsr: String(++n), fonte: 'PIN' });
+  const batidas = [
+    b('2026-11-16', '09:26', 'Entrada'), b('2026-11-16', '17:51', 'Entrada Intervalo'), b('2026-11-16', '17:51', 'Saída'),
+    b('2026-11-17', '08:00', 'Entrada'), b('2026-11-17', '12:00', 'Saída Intervalo'), b('2026-11-17', '12:40', 'Entrada Intervalo'), b('2026-11-17', '17:00', 'Saída'),
+    b('2026-11-18', '08:00', 'Entrada'), b('2026-11-18', '12:00', 'Saída Intervalo'), b('2026-11-18', '13:20', 'Entrada Intervalo'), b('2026-11-18', '17:00', 'Saída'),
+  ];
+  const c = contextFor({ batidas });
+  const r = report(c, '2026-11-16', '2026-11-18');
+  const m = c.RELATORIOS_NUCLEO.modeloFichaIntervalos(r.colaboradores[0], r.periodo);
+  const [a, p, x] = m.blocos;
+  assert.deepEqual(a.body.map((l: string[]) => l[0]), ['16/11/2026']);
+  assert.deepEqual(p.body.map((l: string[]) => [l[0], l[6]]), [['17/11/2026', '00:20']]);
+  assert.deepEqual(x.body.map((l: string[]) => [l[0], l[6]]), [['18/11/2026', '+00:20']]);
+  assert.equal(r.intervalos.total, 2); // excesso não conta como intervalo suprimido
+});

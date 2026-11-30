@@ -12,7 +12,9 @@
       const bs = S.batidasDia(f.pin, data);
       const entrada = bs.find(b => b.tipo === 'Entrada');
       const fim = bs.find(b => b.tipo === 'Saída');
-      return { bs, span: entrada && fim ? S.difMin(entrada.hora, fim.hora) : 0 };
+      // Batidas ímpares/mal classificadas (ex.: Entrada + Retorno + Saída): usa a 1ª e a última marcação, como o Tratamento.
+      const ini = entrada || (bs.length >= 2 ? bs[0] : null), ult = fim || (bs.length >= 2 ? bs[bs.length - 1] : null);
+      return { bs, span: ini && ult && ini !== ult ? S.difMin(ini.hora, ult.hora) : 0 };
     }
 
     function ocorrenciasIntervalo(f, linhas) {
@@ -29,10 +31,23 @@
         if (!semIntervalo && !incompleto && !pausaCurta) continue;
         ocorrencias.push({
           pin: f.pin, nome: f.nome, setor: setorDe(f), data: linha.data,
-          trabalhado: span, pausa, previsto: 60, suprimido: Math.max(0, 60-pausa), tipo: semIntervalo ? 'Não tirou intervalo (Sem intervalo registrado)' : incompleto ? 'Intervalo incompleto não usufruído' : 'Pausa inferior a 1h',
+          trabalhado: span, pausa, previsto: 60, suprimido: Math.max(0, 60-pausa), bloco: pausaCurta ? 'parcial' : 'nao_registrado', tipo: semIntervalo ? 'Não tirou intervalo (Sem intervalo registrado)' : incompleto ? 'Intervalo incompleto não usufruído' : 'Pausa inferior a 1h',
         });
       }
       return ocorrencias;
+    }
+
+    function excessosIntervalo(f, linhas) {
+      const lista = [];
+      for (const linha of linhas) {
+        const { bs, span } = spanJornada(f, linha.data);
+        if (span <= 360) continue;
+        const saida = bs.find(b => b.tipo === 'Saída Intervalo'), retorno = bs.find(b => b.tipo === 'Entrada Intervalo');
+        if (!saida || !retorno) continue;
+        const pausa = S.difMin(saida.hora, retorno.hora);
+        if (pausa > 70) lista.push({ pin: f.pin, nome: f.nome, setor: setorDe(f), data: linha.data, trabalhado: span, pausa, previsto: 60, suprimido: 0, excedido: pausa - 60, bloco: 'excedido', tipo: 'Intervalo excedido (+10 min)' });
+      }
+      return lista;
     }
 
     function montarColaborador(f, inicio, fim, hoje) {
@@ -73,7 +88,7 @@
         movimentoBanco: (folha.banco.creditos || 0) - (folha.banco.debitos || 0),
       };
       return {
-        f, folha, intervalos, consolidado, conformidadeIntervalo,
+        f, folha, intervalos, intervalosExcedidos: excessosIntervalo(f, folha.linhas), consolidado, conformidadeIntervalo,
         pontualidade: {
           entradas: entradas.length, pontuais: entradas.filter(l => !l.atrasoMin).length,
           taxa: pct(entradas.filter(l => !l.atrasoMin).length, entradas.length),
@@ -154,7 +169,14 @@
       let y = S.pdfCabecalhoPadrao(doc, titulo, modelo.subtitulo);
       y = S.pdfTabelaPadrao(doc, { y, titulo, sub: modelo.subtitulo, head: ['Colaborador', 'Setor', 'Cargo', 'Matrícula/PIN'], body: modelo.identificacao, widths: [76, 42, 46, 26] }) + 5;
       y = S.pdfTabelaPadrao(doc, { y, titulo, sub: modelo.subtitulo, head: intervalo?['Ocorrências','Tempo suprimido','Intervalo previsto','Referência']:['Pontualidade', 'Dias com atraso', 'Atraso líquido', 'Tolerância'], body: modelo.resumo, widths: [45, 50, 50, 45], fontSize: 9 }) + 6;
-      y = S.pdfTabelaPadrao(doc, { y, titulo, sub: modelo.subtitulo, head: modelo.head, body: modelo.body, widths: intervalo ? [20, 25, 49, 21, 22, 25, 28] : [25, 40, 30, 30, 30, 35], fontSize: 8 }) + 8;
+      if (intervalo) {
+        for (const bl of modelo.blocos) {
+          if (y > 250) { doc.addPage(); y = S.pdfCabecalhoPadrao(doc, titulo, modelo.subtitulo); }
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(3, 68, 108); doc.text(bl.titulo + ' — ' + bl.body.length, 10, y + 3); y += 5;
+          y = S.pdfTabelaPadrao(doc, { y, titulo, sub: modelo.subtitulo, head: bl.head, body: bl.body.length ? bl.body : [[bl.vazio, '', '', '', '', '', '']], widths: [20, 25, 49, 21, 22, 25, 28], fontSize: 8 }) + 6;
+        }
+        y += 2;
+      } else y = S.pdfTabelaPadrao(doc, { y, titulo, sub: modelo.subtitulo, head: modelo.head, body: modelo.body, widths: [25, 40, 30, 30, 30, 35], fontSize: 8 }) + 8;
       if (y > 185) { doc.addPage(); y = S.pdfCabecalhoPadrao(doc, titulo, modelo.subtitulo); }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(3, 68, 108); doc.text('Anotações do alinhamento', 10, y + 4);
       doc.setDrawColor(226, 232, 240); doc.setFillColor(248, 250, 252); doc.roundedRect(10, y + 8, 190, 35, 2, 2, 'FD');
@@ -171,7 +193,17 @@
     }
 
 
+    function blocosFichaIntervalos(c){
+      const linha=o=>[S.brOf(o.data),diasSemana[S.dow(o.data)],o.tipo,S.toHHMM(o.trabalhado),'01:00',S.toHHMM(o.pausa),o.bloco==='excedido'?'+'+S.toHHMM(o.excedido):S.toHHMM(o.suprimido)];
+      const todos=c.intervalos||[],exc=c.intervalosExcedidos||[];
+      return [
+        {id:'nao_registrado',titulo:'A) Intervalo não registrado / não usufruído',head:['Data','Dia','Situação','Jornada','Previsto','Realizado','Suprimido'],body:todos.filter(o=>o.bloco!=='parcial').map(linha),vazio:'Nenhuma jornada acima de 6h sem intervalo registrado.'},
+        {id:'parcial',titulo:'B) Intervalo parcial / suprimido (< 60 min)',head:['Data','Dia','Situação','Jornada','Previsto','Realizado','Suprimido'],body:todos.filter(o=>o.bloco==='parcial').map(linha),vazio:'Nenhum intervalo inferior a 60 minutos.'},
+        {id:'excedido',titulo:'C) Intervalo excedido em mais de 10 min',head:['Data','Dia','Situação','Jornada','Previsto','Realizado','Excedido'],body:exc.map(linha),vazio:'Nenhum intervalo acima de 1h10.'},
+      ];
+    }
     function modeloFichaIntervalos(c,periodo){return {
+      blocos:blocosFichaIntervalos(c),
       identificacao:[[c.f.nome,setorDe(c.f),c.f.cargo||c.f.funcao||'—',c.f.matricula||c.f.pin]],
       resumo:[[String(c.intervalos.length),S.toHHMM(soma(c.intervalos,'suprimido')),'01:00','Art. 71 CLT']],
       head:['Data','Dia','Situação','Jornada','Previsto','Realizado','Suprimido'],
@@ -198,7 +230,7 @@
       if(tipo==='extras')S.pdfTabelaPadrao(doc,{y:doc.lastAutoTable.finalY+6,titulo:m.titulo,sub,head:['Critério gerencial'],body:[['50%/100% são classificações analíticas, não cálculo salarial. O banco mantém o fator configurado pela empresa.']]});
       S.pdfRodapesPadrao(doc,S.getConta()||'Gestor');doc.save('Relatorio_'+tipo+'_'+dados.periodo.inicio+'_'+dados.periodo.fim+'.pdf');S.log('Exportou relatório analítico: '+tipo+' '+sub);
     }
-    return { calcularRelatoriosAnaliticos, modeloFichaPontualidade, modeloFichaIntervalos, modeloRelatorio, pdfRelatorioAnalitico, pdfFichaPontualidade, pdfFichaIntervalos:args=>pdfFichaPontualidade({...args,intervalo:true}) };
+    return { calcularRelatoriosAnaliticos, modeloFichaPontualidade, modeloFichaIntervalos, blocosFichaIntervalos, excessosIntervalo, modeloRelatorio, pdfRelatorioAnalitico, pdfFichaPontualidade, pdfFichaIntervalos:args=>pdfFichaPontualidade({...args,intervalo:true}) };
   }
 
   namespace.definir('reports.analiticos', Object.freeze({ criar }));
