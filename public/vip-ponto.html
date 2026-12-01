@@ -1460,8 +1460,9 @@ function telaEmpregador(alvo){
     <div class="grid g3">
       <div><label>Nome *</label><input id="g-nome"/></div>
       <div><label>Função / Cargo *</label><input id="g-funcao"/></div>
-      <div><label>E-mail autorizado *</label><input id="g-email" type="email" autocomplete="off"/></div>
-    </div>
+      <div><label>E-mail de Acesso *</label><input id="g-email" type="email" autocomplete="off"/></div>
+      <div><label>Senha inicial provisória (mín. 6)</label><input id="g-senha" type="password" autocomplete="new-password" minlength="6"/></div>
+    </div><p class="muted">Com a senha provisória, o gestor entra direto com e-mail e senha e pode trocá-la em "Alterar senha" no menu do perfil.</p>
     <div id="g-msg"></div>
     <button class="btn" id="btn-add-ger" style="margin-top:10px" onclick="addGerenciador()">+ Adicionar Novo Gerenciador</button>
   </div>`;
@@ -1502,8 +1503,13 @@ function addGerenciador(){
   if(gerVisiveis().length>=maxGerAut()) return $('g-msg').innerHTML=`<div class="alert err">É permitido até ${maxGerAut()} gerenciadores autorizados.</div>`;
   if(!nome||!funcao||!emailValido(email)) return $('g-msg').innerHTML='<div class="alert err">Nome, Função/Cargo e um e-mail válido são obrigatórios.</div>';
   if(gs.some(g=>String(g.email||'').toLowerCase()===email)) return $('g-msg').innerHTML='<div class="alert err">E-mail já autorizado.</div>';
+  const senha=$('g-senha')?.value||'';
+  if(senha&&senha.length<6) return $('g-msg').innerHTML='<div class="alert err">A senha provisória precisa ter ao menos 6 caracteres.</div>';
   gs.push({nome,funcao,email}); set('gerenciadores',gs); log(`Gerenciador autorizado: ${nome} - ${funcao} - ${email}`);
-  $('g-nome').value=$('g-funcao').value=$('g-email').value='';$('g-msg').innerHTML='';renderGerenciadores();
+  $('g-nome').value=$('g-funcao').value=$('g-email').value='';if($('g-senha'))$('g-senha').value='';renderGerenciadores();
+  if(!senha){$('g-msg').innerHTML='<div class="alert ok">Gerenciador autorizado. Sem senha provisória, ele cria a própria conta com este e-mail.</div>';return;}
+  $('g-msg').innerHTML='<div class="alert">Registrando acesso do gestor…</div>';
+  registrarCredencialGestor(email,senha).then(d=>{log(`Credencial de acesso ${d.action==='update'?'redefinida':'criada'} para gerenciador: ${email}`);$('g-msg').innerHTML=`<div class="alert ok">Acesso ${d.action==='update'?'atualizado':'criado'}. ${esc(nome)} já pode entrar com ${esc(email)} e a senha provisória.</div>`;}).catch(e=>{$('g-msg').innerHTML=`<div class="alert err">${esc(e.message)}</div>`;});
 }
 function editarGer(i){
   const gs=get('gerenciadores',[]),g=gs[i]; if(!g||g.is_hidden) return;
@@ -1512,6 +1518,8 @@ function editarGer(i){
   if(!emailValido(em))return alert('E-mail inválido');
   if(gs.some((x,j)=>j!==i&&String(x.email||'').toLowerCase()===em))return alert('E-mail já autorizado');
   gs[i]={...g,nome:nome.trim(),funcao:funcao.trim(),email:em};set('gerenciadores',gs);log(`Gerenciador editado: ${nome} - ${em}`);renderGerenciadores();
+  const senha=prompt('Nova senha provisória (mín. 6) — deixe em branco para manter:','');
+  if(senha){if(senha.length<6)return alert('A senha provisória precisa ter ao menos 6 caracteres.');registrarCredencialGestor(em,senha).then(()=>{log(`Credencial redefinida para gerenciador: ${em}`);alert('Senha provisória registrada.');}).catch(e=>alert(e.message));}
 }
 function excluirGer(i){
   const gs=get('gerenciadores',[]);
@@ -2096,9 +2104,36 @@ function alertasHojeGestor(){try{const hoje=hojeISO();return indicadoresDashboar
 function visaoMovelHTML(){try{const agora=getHoraOficial();return VISAO_MOVEL.html({hoje:hojeISO(),hora:agora.getHours(),nome:nomeGestorPainel().split(/\s+/)[0],alertas:alertasHojeGestor()});}catch(e){console.warn('Visão geral indisponível',e);return '';}}
 function contextoAvatarGestor(){const g=GERENCIADOR||{},l=LIC?.licenca;return {nome:nomeGestorPainel(),email:g.email||'',funcao:g.funcao||'Responsável pela empresa',plano:`Plano ${l?.plano||1} · ${maxFuncAtual()} colaboradores`,pendentes:CONTA?pendentes().length:0,alertas:alertasHojeGestor()};}
 function atualizarAvatarGestor(){const el=$('mv-avatar-ini');if(!el)return;const c=contextoAvatarGestor();el.textContent=PontoProOperacional.obter('gestor.visaoMovel').iniciais(c.nome);const avisos=VISAO_MOVEL.notificacoes(c).filter(n=>n[1]!=='Tudo em dia').length;$('mv-avatar-dot').classList.toggle('hidden',!avisos);}
+/* Alterar senha do gestor autenticado (Supabase Auth). */
+function abrirAlterarSenhaGestor(){
+  abrirModal(`<h3>Alterar senha</h3><p class="muted">Defina sua senha pessoal de acesso à Área do Gestor.</p><label>Nova senha *</label><input id="as-nova" type="password" autocomplete="new-password" minlength="6"/><label>Confirmar nova senha *</label><input id="as-conf" type="password" autocomplete="new-password"/><div id="as-msg"></div><div class="row" style="margin-top:12px"><button type="button" class="btn gold" id="as-salvar">Salvar senha</button><button type="button" class="btn ghost" id="as-cancelar">Cancelar</button></div>`);
+  $('as-cancelar').addEventListener('click',fecharModal);
+  $('as-salvar').addEventListener('click',async()=>{
+    const n=$('as-nova').value,c=$('as-conf').value,msg=$('as-msg');
+    if(n.length<6)return msg.innerHTML='<div class="alert err">A senha precisa ter ao menos 6 caracteres.</div>';
+    if(n!==c)return msg.innerHTML='<div class="alert err">As senhas não conferem.</div>';
+    $('as-salvar').disabled=true;
+    const {error}=await sb.auth.updateUser({password:n,data:{senha_provisoria:false}});
+    $('as-salvar').disabled=false;
+    if(error)return msg.innerHTML=`<div class="alert err">Não foi possível alterar a senha: ${esc(error.message||'tente novamente')}.</div>`;
+    log(`Senha alterada pelo próprio usuário: ${assinaGerenciador()}`);
+    msg.innerHTML='<div class="alert ok">Senha alterada com sucesso.</div>';setTimeout(fecharModal,900);
+  });
+}
+/* Registra/redefine a senha provisória de um gestor (somente o dono, validado no servidor). */
+async function registrarCredencialGestor(email,senha){
+  const gs=get('gerenciadores',[]);
+  await sb.from('dados').upsert({conta:CONTA,chave:'gerenciadores',valor:gs,atualizado_em:new Date().toISOString()},{onConflict:'conta,chave'});
+  const {data:sd}=await sb.auth.getSession(),token=sd.session?.access_token;
+  if(!token)throw new Error('Sessão expirada. Entre novamente.');
+  const r=await fetch('/api/public/gestor-acesso',{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${token}`},body:JSON.stringify({email,senha})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'Não foi possível registrar a senha do gestor.');
+  return d;
+}
 function fecharAvatarGestor(){$('mv-avatar-menu')?.classList.add('hidden');$('mv-avatar')?.setAttribute('aria-expanded','false');}
 function alternarAvatarGestor(){const m=$('mv-avatar-menu');if(!m.classList.contains('hidden'))return fecharAvatarGestor();m.innerHTML=VISAO_MOVEL.menuAvatar(contextoAvatarGestor());m.classList.remove('hidden');$('mv-avatar').setAttribute('aria-expanded','true');m.querySelector('button:not([disabled])')?.focus();}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-mv]');const menu=$('mv-avatar-menu');if(menu&&!menu.classList.contains('hidden')&&!e.target.closest('#mv-avatar-menu,#mv-avatar'))fecharAvatarGestor();if(!b||!b.closest('#tela-gestor'))return;const k=b.dataset.mv;if(k==='__avatar')return alternarAvatarGestor();fecharAvatarGestor();if(k==='__suporte')return abrirSuporteGestor();if(k==='__bloquear')return fecharGestor();if(k==='__sair')return logoff();if(k==='__equipe')return $('mv-equipe')?.scrollIntoView({behavior:'smooth',block:'start'});if(k==='__semPrev'||k==='__semNext')return navSemana(k==='__semPrev'?-1:1);if(k==='__imprimirEsc')return pdfEscalaEquipe();if(k==='__enviarEsc')return enviarEscalaTime();navegarGestor(k);});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mv]');const menu=$('mv-avatar-menu');if(menu&&!menu.classList.contains('hidden')&&!e.target.closest('#mv-avatar-menu,#mv-avatar'))fecharAvatarGestor();if(!b||!b.closest('#tela-gestor'))return;const k=b.dataset.mv;if(k==='__avatar')return alternarAvatarGestor();fecharAvatarGestor();if(k==='__suporte')return abrirSuporteGestor();if(k==='__bloquear')return fecharGestor();if(k==='__sair')return logoff();if(k==='__senha')return abrirAlterarSenhaGestor();if(k==='__equipe')return $('mv-equipe')?.scrollIntoView({behavior:'smooth',block:'start'});if(k==='__semPrev'||k==='__semNext')return navSemana(k==='__semPrev'?-1:1);if(k==='__imprimirEsc')return pdfEscalaEquipe();if(k==='__enviarEsc')return enviarEscalaTime();navegarGestor(k);});
 function filtrarEquipeHoje(i){const q=String(i.value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),card=i.closest('.mv-team');let n=0;card.querySelectorAll('.mv-person').forEach(li=>{const v=!q||li.dataset.busca.includes(q);li.classList.toggle('hidden',!v);if(v)n++;});card.querySelector('[data-mv-vazio]')?.classList.toggle('hidden',n>0);}
 document.addEventListener('input',e=>{if(e.target.matches?.('[data-mv-busca]'))filtrarEquipeHoje(e.target);});
 async function enviarEscalaTime(){const ini=window.__escIni||inicioSemana(hojeISO()),texto=`Escala da semana ${brOf(ini)} a ${brOf(addDias(ini,6))}\n\n`+VISAO_MOVEL.textoSemana(ini);try{if(navigator.share){await navigator.share({title:'Escala da semana',text:texto});return;}await navigator.clipboard.writeText(texto);toast('Escala copiada: cole no grupo da equipe.',2500);}catch(e){if(e?.name!=='AbortError')toast('Não foi possível compartilhar a escala.',2500);}}

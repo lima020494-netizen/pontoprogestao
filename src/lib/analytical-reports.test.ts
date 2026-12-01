@@ -45,7 +45,7 @@ test('intervalos sinaliza 7h sem pausa e pausa de 30 minutos, mas não 60 minuto
   const r = report(contextFor({ batidas }), '2026-11-16', '2026-11-19');
   assert.equal(r.intervalos.total, 2); assert.equal(r.intervalos.colaboradores, 1); assert.equal(r.intervalos.reincidentes, 1);
   assert.deepEqual(r.intervalos.ocorrencias.map((o: any) => [o.data, o.tipo, o.trabalhado, o.pausa]), [
-    ['2026-11-17', 'Pausa inferior a 1h', 570, 30], ['2026-11-16', 'Não tirou intervalo (Sem intervalo registrado)', 420, 0],
+    ['2026-11-17', 'Pausa inferior a 01:00', 570, 30], ['2026-11-16', 'Não tirou intervalo (Sem intervalo registrado)', 420, 0],
   ]);
   assert.equal(r.setores[0].intervalos, 2); assert.equal(r.setores[0].reincidentes, 1);
 });
@@ -197,4 +197,26 @@ test('Maria: Entrada + Retorno + Saída sem Saída Intervalo cai no bloco A da f
   assert.deepEqual(p.body.map((l: string[]) => [l[0], l[6]]), [['17/11/2026', '00:20']]);
   assert.deepEqual(x.body.map((l: string[]) => [l[0], l[6]]), [['18/11/2026', '+00:20']]);
   assert.equal(r.intervalos.total, 2); // excesso não conta como intervalo suprimido
+});
+
+test('intervalo dinâmico de 120 min: 120 conforme, 135 excede, 90 é parcial', () => {
+  const f = employee('1', { intervalo: { inicio: '12:00', fim: '14:00' } });
+  const batidas = [
+    ...punches('1', '2026-11-16', ['08:00', '12:00', '14:00', '18:00']),
+    ...punches('1', '2026-11-17', ['08:00', '12:00', '14:15', '18:00']),
+    ...punches('1', '2026-11-18', ['08:00', '12:00', '13:30', '18:00']),
+  ];
+  const r = report(contextFor({ fs: [f], batidas }), '2026-11-16', '2026-11-18');
+  const c = r.colaboradores[0];
+  assert.deepEqual(c.intervalos.map((o: any) => [o.data, o.bloco, o.tipo, o.previsto, o.suprimido]), [['2026-11-18', 'parcial', 'Pausa inferior a 02:00', 120, 30]]);
+  assert.deepEqual(c.intervalosExcedidos.map((o: any) => [o.data, o.previsto, o.excedido]), [['2026-11-17', 120, 15]]);
+});
+
+test('sem intervalo individual usa o intervalo da empresa e, sem nenhum, 60 min', () => {
+  const batidas = punches('1', '2026-11-16', ['08:00', '12:00', '13:30', '18:00']);
+  const emp = report(contextFor({ batidas, empregador: { hSaiInt: '12:00', hEntInt: '14:00' } }), '2026-11-16', '2026-11-16');
+  assert.equal(emp.colaboradores[0].intervalos[0].previsto, 120);
+  const padrao = report(contextFor({ batidas, empregador: { hSaiInt: '', hEntInt: '' } }), '2026-11-16', '2026-11-16');
+  assert.equal(padrao.colaboradores[0].intervalos.length, 0);
+  assert.equal(padrao.colaboradores[0].intervalosExcedidos[0].excedido, 30);
 });

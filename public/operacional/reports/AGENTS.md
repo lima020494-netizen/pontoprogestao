@@ -1,0 +1,1 @@
+- Analytical interval rules use the employee's planned break (f.intervalo > employer hSaiInt/hEntInt > 60 min); partial = below planned, excess = planned + 10 min.

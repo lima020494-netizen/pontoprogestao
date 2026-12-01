@@ -17,8 +17,18 @@
       return { bs, span: ini && ult && ini !== ult ? S.difMin(ini.hora, ult.hora) : 0 };
     }
 
+    // Intervalo previsto do colaborador: cadastro individual > padrão da empresa > 60 min (Art. 71 CLT).
+    function intervaloPrevisto(f) {
+      const iv = f && f.intervalo;
+      if (iv && iv.inicio && iv.fim) { const m = S.difMin(iv.inicio, iv.fim); if (m > 0) return m; }
+      const emp = S.get('empregador', {}) || {};
+      if (emp.hSaiInt && emp.hEntInt) { const m = S.difMin(emp.hSaiInt, emp.hEntInt); if (m > 0) return m; }
+      return 60;
+    }
+
     function ocorrenciasIntervalo(f, linhas) {
       const ocorrencias = [];
+      const previstoMin = intervaloPrevisto(f);
       for (const linha of linhas) {
         const { bs, span } = spanJornada(f, linha.data);
         if (span <= 360) continue;
@@ -27,11 +37,11 @@
         const pausa = saida && retorno ? S.difMin(saida.hora, retorno.hora) : 0;
         const semIntervalo = !saida && !retorno;
         const incompleto = !semIntervalo && !(saida && retorno);
-        const pausaCurta = !!(saida && retorno && pausa < 60);
+        const pausaCurta = !!(saida && retorno && pausa < previstoMin);
         if (!semIntervalo && !incompleto && !pausaCurta) continue;
         ocorrencias.push({
           pin: f.pin, nome: f.nome, setor: setorDe(f), data: linha.data,
-          trabalhado: span, pausa, previsto: 60, suprimido: Math.max(0, 60-pausa), bloco: pausaCurta ? 'parcial' : 'nao_registrado', tipo: semIntervalo ? 'Não tirou intervalo (Sem intervalo registrado)' : incompleto ? 'Intervalo incompleto não usufruído' : 'Pausa inferior a 1h',
+          trabalhado: span, pausa, previsto: previstoMin, suprimido: Math.max(0, previstoMin-pausa), bloco: pausaCurta ? 'parcial' : 'nao_registrado', tipo: semIntervalo ? 'Não tirou intervalo (Sem intervalo registrado)' : incompleto ? 'Intervalo incompleto não usufruído' : `Pausa inferior a ${S.toHHMM(previstoMin)}`,
         });
       }
       return ocorrencias;
@@ -39,13 +49,14 @@
 
     function excessosIntervalo(f, linhas) {
       const lista = [];
+      const previstoMin = intervaloPrevisto(f);
       for (const linha of linhas) {
         const { bs, span } = spanJornada(f, linha.data);
         if (span <= 360) continue;
         const saida = bs.find(b => b.tipo === 'Saída Intervalo'), retorno = bs.find(b => b.tipo === 'Entrada Intervalo');
         if (!saida || !retorno) continue;
         const pausa = S.difMin(saida.hora, retorno.hora);
-        if (pausa > 70) lista.push({ pin: f.pin, nome: f.nome, setor: setorDe(f), data: linha.data, trabalhado: span, pausa, previsto: 60, suprimido: 0, excedido: pausa - 60, bloco: 'excedido', tipo: 'Intervalo excedido (+10 min)' });
+        if (pausa > previstoMin + 10) lista.push({ pin: f.pin, nome: f.nome, setor: setorDe(f), data: linha.data, trabalhado: span, pausa, previsto: previstoMin, suprimido: 0, excedido: pausa - previstoMin, bloco: 'excedido', tipo: 'Intervalo excedido (+10 min)' });
       }
       return lista;
     }
@@ -194,27 +205,28 @@
 
 
     function blocosFichaIntervalos(c){
-      const linha=o=>[S.brOf(o.data),diasSemana[S.dow(o.data)],o.tipo,S.toHHMM(o.trabalhado),'01:00',S.toHHMM(o.pausa),o.bloco==='excedido'?'+'+S.toHHMM(o.excedido):S.toHHMM(o.suprimido)];
+      const prev=S.toHHMM(intervaloPrevisto(c.f));
+      const linha=o=>[S.brOf(o.data),diasSemana[S.dow(o.data)],o.tipo,S.toHHMM(o.trabalhado),S.toHHMM(o.previsto||60),S.toHHMM(o.pausa),o.bloco==='excedido'?'+'+S.toHHMM(o.excedido):S.toHHMM(o.suprimido)];
       const todos=c.intervalos||[],exc=c.intervalosExcedidos||[];
       return [
         {id:'nao_registrado',titulo:'A) Intervalo não registrado / não usufruído',head:['Data','Dia','Situação','Jornada','Previsto','Realizado','Suprimido'],body:todos.filter(o=>o.bloco!=='parcial').map(linha),vazio:'Nenhuma jornada acima de 6h sem intervalo registrado.'},
-        {id:'parcial',titulo:'B) Intervalo parcial / suprimido (< 60 min)',head:['Data','Dia','Situação','Jornada','Previsto','Realizado','Suprimido'],body:todos.filter(o=>o.bloco==='parcial').map(linha),vazio:'Nenhum intervalo inferior a 60 minutos.'},
-        {id:'excedido',titulo:'C) Intervalo excedido em mais de 10 min',head:['Data','Dia','Situação','Jornada','Previsto','Realizado','Excedido'],body:exc.map(linha),vazio:'Nenhum intervalo acima de 1h10.'},
+        {id:'parcial',titulo:'B) Intervalo parcial / suprimido (< '+prev+')',head:['Data','Dia','Situação','Jornada','Previsto','Realizado','Suprimido'],body:todos.filter(o=>o.bloco==='parcial').map(linha),vazio:'Nenhum intervalo inferior a '+prev+'.'},
+        {id:'excedido',titulo:'C) Intervalo excedido em mais de 10 min',head:['Data','Dia','Situação','Jornada','Previsto','Realizado','Excedido'],body:exc.map(linha),vazio:'Nenhum intervalo acima de '+S.toHHMM(intervaloPrevisto(c.f)+10)+'.'},
       ];
     }
     function modeloFichaIntervalos(c,periodo){return {
       blocos:blocosFichaIntervalos(c),
       identificacao:[[c.f.nome,setorDe(c.f),c.f.cargo||c.f.funcao||'—',c.f.matricula||c.f.pin]],
-      resumo:[[String(c.intervalos.length),S.toHHMM(soma(c.intervalos,'suprimido')),'01:00','Art. 71 CLT']],
+      resumo:[[String(c.intervalos.length),S.toHHMM(soma(c.intervalos,'suprimido')),S.toHHMM(intervaloPrevisto(c.f)),'Art. 71 CLT']],
       head:['Data','Dia','Situação','Jornada','Previsto','Realizado','Suprimido'],
-      body:c.intervalos.map(o=>[S.brOf(o.data),diasSemana[S.dow(o.data)],o.tipo,S.toHHMM(o.trabalhado),'01:00',S.toHHMM(o.pausa),S.toHHMM(o.suprimido)]),
+      body:c.intervalos.map(o=>[S.brOf(o.data),diasSemana[S.dow(o.data)],o.tipo,S.toHHMM(o.trabalhado),S.toHHMM(o.previsto||60),S.toHHMM(o.pausa),S.toHHMM(o.suprimido)]),
       subtitulo:c.f.nome+' • '+S.brOf(periodo.inicio)+' a '+S.brOf(periodo.fim)
     };}
     function modeloRelatorio(dados,tipo){
       const hh=S.toHHMM, saldo=S.toSaldo, c=dados.consolidado;
       const modelos={
         pontualidade:{titulo:'Pontualidade & Atrasos',head:['Colaborador / Setor','Entradas','Pontuais','Taxa','Atrasos','Atraso líquido'],body:dados.pontualidade.ranking.map(c=>[c.f.nome+' / '+setorDe(c.f),c.pontualidade.entradas,c.pontualidade.pontuais,c.pontualidade.taxa+'%',c.pontualidade.atrasos.length,hh(c.pontualidade.minutos)]),resumo:[[dados.pontualidade.taxa+'% pontual',hh(dados.pontualidade.minutos)+' atraso líquido','Tolerância abatida: 10 min']]},
-        intervalos:{titulo:'Intervalos Não Usufruídos / Art. 71 CLT',head:['Data','Colaborador / Setor','Jornada','Previsto','Realizado','Suprimido'],body:dados.intervalos.ocorrencias.map(o=>[S.brOf(o.data),o.nome+' / '+o.setor,hh(o.trabalhado),'01:00',hh(o.pausa),hh(o.suprimido)]),resumo:[[dados.intervalos.total+' ocorrências',dados.intervalos.reincidentes+' reincidentes',hh(dados.intervalos.suprimido)+' suprimido']]},
+        intervalos:{titulo:'Intervalos Não Usufruídos / Art. 71 CLT',head:['Data','Colaborador / Setor','Jornada','Previsto','Realizado','Suprimido'],body:dados.intervalos.ocorrencias.map(o=>[S.brOf(o.data),o.nome+' / '+o.setor,hh(o.trabalhado),hh(o.previsto||60),hh(o.pausa),hh(o.suprimido)]),resumo:[[dados.intervalos.total+' ocorrências',dados.intervalos.reincidentes+' reincidentes',hh(dados.intervalos.suprimido)+' suprimido']]},
         extras:{titulo:'Horas Extras, DSR e Feriados',head:['Colaborador / Setor','Extras 50%','Extras 100%','Total','Movimento banco'],body:c.map(x=>[x.nome+' / '+x.setor,hh(x.extras50),hh(x.extras100),hh(x.extras50+x.extras100),saldo(x.movimentoBanco)]),resumo:[[hh(dados.extras.extras50)+' extras 50%',hh(dados.extras.extras100)+' extras 100%',saldo(dados.extras.movimentoBanco)+' banco']]},
         consolidado:{titulo:'Consolidado Pré-Folha',head:['Colaborador / Setor','Dias','Faltas','DSRs','Normais','50%','100%','Atraso','Abonos','Mov. BH','Saldo BH'],body:c.map(x=>[x.nome+' / '+x.setor,x.diasTrabalhados,x.faltas,x.dsrs,hh(x.normais),hh(x.extras50),hh(x.extras100),hh(x.atrasoMin),x.abonos,saldo(x.movimentoBanco),saldo(x.saldoBanco)]),resumo:[[soma(c,'diasTrabalhados')+' dias',soma(c,'faltas')+' faltas concluídas',saldo(soma(c,'saldoBanco'))+' saldo banco']]}
       };const m=modelos[tipo];if(!m)throw new Error('Relatório inválido.');return m;

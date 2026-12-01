@@ -44,3 +44,4 @@
 - Stable reads use account-scoped expiring IndexedDB; auth/punches never use it and audit paginates. data.nucleo composes versioned modules; the shell owns auth/client and aliases, preserving offline sync. Daily control uses loaded data and shared calculations; only pre-06:00 overnight review backfills yesterday, never recurring cloud polling.
 - Linked managers: gestor_vinculos (trigger-synced from "gerenciadores", max 4, owner-only) + conta_gestor() in isolamento_conta; license uses linked account. Why: own credentials, no shared PIN, DB-enforced.
 - Treatment edits: one draft/one reason/one save in Detalhes and Esquecimento; never touch midnight ordering. Interval 1-on-1 has 3 blocks; excesses never count as suppressed.
+- Manager passwords: only /api/public/gestor-acesso, owner of the gestor_vinculos row; existing accounts reset only if gestor_criado_por matches. Why: no account hijacking.

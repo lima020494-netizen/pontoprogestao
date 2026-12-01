@@ -20,6 +20,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSenhaRouteImport } from './routes/admin.senha'
 import { Route as ApiPublicAdminAcessoRouteImport } from './routes/api/public/admin-acesso'
 import { Route as ApiPublicFolhaLinkRouteImport } from './routes/api/public/folha-link'
+import { Route as ApiPublicGestorAcessoRouteImport } from './routes/api/public/gestor-acesso'
 import { Route as ApiPublicLicencaRouteImport } from './routes/api/public/licenca'
 
 const IndexRoute = IndexRouteImport.update({
@@ -77,6 +78,11 @@ const ApiPublicFolhaLinkRoute = ApiPublicFolhaLinkRouteImport.update({
   path: '/api/public/folha-link',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicGestorAcessoRoute = ApiPublicGestorAcessoRouteImport.update({
+  id: '/api/public/gestor-acesso',
+  path: '/api/public/gestor-acesso',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicLicencaRoute = ApiPublicLicencaRouteImport.update({
   id: '/api/public/licenca',
   path: '/api/public/licenca',
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/api/public/admin-acesso': typeof ApiPublicAdminAcessoRoute
   '/api/public/folha-link': typeof ApiPublicFolhaLinkRoute
+  '/api/public/gestor-acesso': typeof ApiPublicGestorAcessoRoute
   '/api/public/licenca': typeof ApiPublicLicencaRoute
 }
 export interface FileRoutesByTo {
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/api/public/admin-acesso': typeof ApiPublicAdminAcessoRoute
   '/api/public/folha-link': typeof ApiPublicFolhaLinkRoute
+  '/api/public/gestor-acesso': typeof ApiPublicGestorAcessoRoute
   '/api/public/licenca': typeof ApiPublicLicencaRoute
 }
 export interface FileRoutesById {
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/api/public/admin-acesso': typeof ApiPublicAdminAcessoRoute
   '/api/public/folha-link': typeof ApiPublicFolhaLinkRoute
+  '/api/public/gestor-acesso': typeof ApiPublicGestorAcessoRoute
   '/api/public/licenca': typeof ApiPublicLicencaRoute
 }
 export interface FileRouteTypes {
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/api/public/admin-acesso'
     | '/api/public/folha-link'
+    | '/api/public/gestor-acesso'
     | '/api/public/licenca'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/api/public/admin-acesso'
     | '/api/public/folha-link'
+    | '/api/public/gestor-acesso'
     | '/api/public/licenca'
   id:
     | '__root__'
@@ -166,6 +177,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/api/public/admin-acesso'
     | '/api/public/folha-link'
+    | '/api/public/gestor-acesso'
     | '/api/public/licenca'
   fileRoutesById: FileRoutesById
 }
@@ -179,6 +191,7 @@ export interface RootRouteChildren {
   QuiosqueRoute: typeof QuiosqueRoute
   ApiPublicAdminAcessoRoute: typeof ApiPublicAdminAcessoRoute
   ApiPublicFolhaLinkRoute: typeof ApiPublicFolhaLinkRoute
+  ApiPublicGestorAcessoRoute: typeof ApiPublicGestorAcessoRoute
   ApiPublicLicencaRoute: typeof ApiPublicLicencaRoute
 }
 
@@ -261,6 +274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFolhaLinkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/gestor-acesso': {
+      id: '/api/public/gestor-acesso'
+      path: '/api/public/gestor-acesso'
+      fullPath: '/api/public/gestor-acesso'
+      preLoaderRoute: typeof ApiPublicGestorAcessoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/licenca': {
       id: '/api/public/licenca'
       path: '/api/public/licenca'
@@ -293,6 +313,7 @@ const rootRouteChildren: RootRouteChildren = {
   QuiosqueRoute: QuiosqueRoute,
   ApiPublicAdminAcessoRoute: ApiPublicAdminAcessoRoute,
   ApiPublicFolhaLinkRoute: ApiPublicFolhaLinkRoute,
+  ApiPublicGestorAcessoRoute: ApiPublicGestorAcessoRoute,
   ApiPublicLicencaRoute: ApiPublicLicencaRoute,
 }
 export const routeTree = rootRouteImport
