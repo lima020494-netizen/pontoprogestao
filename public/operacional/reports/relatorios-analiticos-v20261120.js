@@ -17,13 +17,9 @@
       return { bs, span: ini && ult && ini !== ult ? S.difMin(ini.hora, ult.hora) : 0 };
     }
 
-    // Intervalo previsto do colaborador: cadastro individual > padrão da empresa > 60 min (Art. 71 CLT).
+    // Intervalo previsto do colaborador: personalizado (intervalo_duracao_min) > pré-assinalado > padrão da empresa > 60 min (Art. 71 CLT).
     function intervaloPrevisto(f) {
-      const iv = f && f.intervalo;
-      if (iv && iv.inicio && iv.fim) { const m = S.difMin(iv.inicio, iv.fim); if (m > 0) return m; }
-      const emp = S.get('empregador', {}) || {};
-      if (emp.hSaiInt && emp.hEntInt) { const m = S.difMin(emp.hSaiInt, emp.hEntInt); if (m > 0) return m; }
-      return 60;
+      return namespace.obter('gestor.intervaloRefeicao').previstoMin(f, S.get('empregador', {}) || {});
     }
 
     function ocorrenciasIntervalo(f, linhas) {

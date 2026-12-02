@@ -200,7 +200,7 @@ test('Maria: Entrada + Retorno + Saída sem Saída Intervalo cai no bloco A da f
 });
 
 test('intervalo dinâmico de 120 min: 120 conforme, 135 excede, 90 é parcial', () => {
-  const f = employee('1', { intervalo: { inicio: '12:00', fim: '14:00' } });
+  const f = employee('1', { intervalo_duracao_min: 120, intervalo: { preAssinalado: false, inicio: '12:00', fim: '13:00' } });
   const batidas = [
     ...punches('1', '2026-11-16', ['08:00', '12:00', '14:00', '18:00']),
     ...punches('1', '2026-11-17', ['08:00', '12:00', '14:15', '18:00']),
@@ -219,4 +219,19 @@ test('sem intervalo individual usa o intervalo da empresa e, sem nenhum, 60 min'
   const padrao = report(contextFor({ batidas, empregador: { hSaiInt: '', hEntInt: '' } }), '2026-11-16', '2026-11-16');
   assert.equal(padrao.colaboradores[0].intervalos.length, 0);
   assert.equal(padrao.colaboradores[0].intervalosExcedidos[0].excedido, 30);
+});
+
+test('intervalo personalizado é independente do pré-assinalado e não muda jornada', () => {
+  const c = contextFor();
+  const api = c.window.PontoProOperacional.obter('gestor.intervaloRefeicao');
+  const emp = { hSaiInt: '12:00', hEntInt: '13:30' };
+  assert.equal(api.previstoMin({ intervalo_duracao_min: 120, intervalo: { preAssinalado: true, inicio: '12:00', fim: '13:00' } }, emp), 120);
+  assert.equal(api.previstoMin({ intervalo: { preAssinalado: false, inicio: '12:00', fim: '14:00' } }, emp), 90);
+  assert.equal(api.previstoMin({}, {}), 60);
+  const batidas = punches('1', '2026-11-16', ['08:00', '12:00', '14:00', '18:00']);
+  const comum = report(contextFor({ batidas: [...batidas] }), '2026-11-16', '2026-11-16').colaboradores[0];
+  const pers = report(contextFor({ fs: [employee('1', { intervalo_duracao_min: 120 })], batidas: [...batidas] }), '2026-11-16', '2026-11-16').colaboradores[0];
+  assert.deepEqual(pers.intervalosExcedidos, []);
+  assert.equal(comum.intervalosExcedidos.length, 1);
+  assert.equal(JSON.stringify(pers.folha.linhas), JSON.stringify(comum.folha.linhas)); // jornada/banco inalterados
 });

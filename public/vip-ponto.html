@@ -52,6 +52,7 @@ function garantirLib(grupo){
 <script src="/operacional/reports/folha-v20261110-etapa4.js"></script>
 <script src="/operacional/reports/fiscal-v20261110-etapa4.js"></script>
 <script src="/operacional/reports/exportacoes-v20261110-etapa4.js"></script>
+<script src="/operacional/features/gestor/intervalo-refeicao-v20261202.js"></script>
 <script src="/operacional/reports/relatorios-analiticos-v20261120.js"></script>
 <script src="/operacional/reports/nucleo-v20261110-etapa4.js"></script>
 <script src="/operacional/gestor/matriz-escala-v20261112.js"></script>
@@ -2283,6 +2284,7 @@ function formFunc(i,passo=0){
   </div>
   <div class="fstep hidden" data-fstep="2"><div class="grid g2"><div><label>PIN do quiosque (automático, único — visível só ao gestor)</label><input id="f-pin" value="${esc(f.pin)}" readonly/></div></div>
   <div class="card" style="margin-top:10px"><h4>Intervalo</h4>
+    ${PontoProOperacional.obter('gestor.intervaloRefeicao').formHTML(f,get('empregador',{}))}
     <label style="text-transform:none;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--txt)"><input type="checkbox" id="intervalo-pre-func" style="width:auto" ${iv.preAssinalado?'checked':''} onchange="$('pre-campos').classList.toggle('hidden',!this.checked)"/> Pré-assinalado Art. 71 (não bate)</label>
     <div id="pre-campos" class="grid g2 ${iv.preAssinalado?'':'hidden'}"><div><label>Início do intervalo</label><input type="time" id="pre-inicio-func" value="${iv.inicio||'12:00'}"/></div>
     <div><label>Fim do intervalo</label><input type="time" id="pre-fim-func" value="${iv.fim||'13:00'}"/></div></div></div></div>
@@ -2311,8 +2313,10 @@ function salvarFunc(i){
     rua:v('f-rua'),numero:v('f-num'),bairro:v('f-bairro'),cidade:v('f-cidade'),uf:v('f-uf'),pin:v('f-pin'),
     admissao:v('f-adm'),inicioVigenciaBancoHoras:v('inicio-vigencia-banco'),bancoInicio:v('inicio-vigencia-banco'),escala:v('f-escala'),
     intervalo:{preAssinalado:$('intervalo-pre-func').checked,inicio:v('pre-inicio-func')||'12:00',fim:v('pre-fim-func')||'13:00'},status:v('f-status'),
+    intervalo_duracao_min:null,
     dataDesligamento:v('f-desl'),afastDe:v('f-ade'),afastAte:v('f-aate'),motivoAfast:v('f-amot'),feriasIni:v('f-fi'),feriasFim:v('f-ff')};
   const err=[];
+  const ivr=window.PontoProOperacional?.obter?.('gestor.intervaloRefeicao')?.lerForm($)||{ok:true,valor:fs[i]?.intervalo_duracao_min??null};if(ivr.ok)o.intervalo_duracao_min=ivr.valor;else err.push(ivr.erro);
   if(!o.nome||!o.cpf||!o.funcao||!o.departamento||!o.admissao) err.push('Nome, CPF, Função, Departamento e Admissão são obrigatórios.');
   if(o.status==='Desligado'&&!o.dataDesligamento) err.push('Data de desligamento obrigatória.');
   if(o.status==='Afastamento'&&(!o.afastDe||!o.afastAte||!o.motivoAfast)) err.push('Período e motivo do afastamento obrigatórios.');
