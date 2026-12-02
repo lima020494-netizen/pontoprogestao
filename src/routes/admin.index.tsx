@@ -62,8 +62,10 @@ function Login({ outraConta, identity }: { outraConta: string | null; identity: 
   }
   async function primeiroAcesso() {
     setMsg("Enviando…");
-    const r = await fetch("/api/public/admin-acesso", { method: "POST" });
-    setMsg(r.ok ? `Enviamos um link para ${MASTER_EMAIL} para definir a senha.` : "Não foi possível enviar o e-mail agora.");
+    const { error } = await supabase.auth.resetPasswordForEmail(MASTER_EMAIL, {
+      redirectTo: `${window.location.origin}/admin/senha`,
+    });
+    setMsg(error ? "Não foi possível enviar o e-mail agora." : `Se a conta estiver cadastrada, enviaremos um link para ${MASTER_EMAIL} para redefinir a senha.`);
   }
   return (
     <main className="grid min-h-screen place-items-center p-4">
@@ -72,7 +74,7 @@ function Login({ outraConta, identity }: { outraConta: string | null; identity: 
         <p className="text-sm opacity-80">{MASTER_EMAIL}</p>
         <input className="admin-input" type="password" placeholder="Senha" value={senha} onChange={(e) => setSenha(e.target.value)} />
         <Button className="admin-btn w-full">Entrar</Button>
-        <Button type="button" className="admin-btn-ghost w-full" onClick={primeiroAcesso}>Primeiro acesso / esqueci a senha</Button>
+        <Button type="button" className="admin-btn-ghost w-full" onClick={primeiroAcesso}>Esqueci a senha</Button>
         {msg && <p className="text-sm">{msg}</p>}
       </form>
     </main>

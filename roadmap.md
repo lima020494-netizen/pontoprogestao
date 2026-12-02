@@ -196,3 +196,8 @@
 
 ## Pacote 28/11
 - [x] Acesso Gestor sem PIN: até 4 gestores por e-mail com credenciais próprias; PIN só no Quiosque/colaborador
+
+## Segurança — avisos selecionados de 02/12
+- [x] Proteger recuperação administrativa e remover concessão pública de papel; 320 testes aprovados, build verde e pedido anônimo rejeitado com 401 na prévia.
+- [x] Revisar renovação manual sem bloquear o controle autorizado de licenças; aviso inaplicável dispensado, acesso exclusivo master + admin preservado.
+- [ ] Ativar proteção de senhas vazadas — depende do dono no painel do Supabase externo.
