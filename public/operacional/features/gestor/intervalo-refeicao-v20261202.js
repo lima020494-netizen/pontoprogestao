@@ -14,7 +14,7 @@ function previstoMin(f,emp){
 function padraoEmpresa(emp){const e=emp||{};return dif(e.hSaiInt,e.hEntInt)||60;}
 function formHTML(f,emp){
   const p=minutos(f&&f.intervalo_duracao_min),pad=padraoEmpresa(emp);
-  return `<div style="margin-bottom:10px"><label for="f-int-modo">Intervalo de refeição</label><select id="f-int-modo" onchange="document.getElementById('f-int-min-box').classList.toggle('hidden',this.value!=='personalizado')"><option value="padrao" ${p?'':'selected'}>Padrão da empresa (${pad} min)</option><option value="personalizado" ${p?'selected':''}>Personalizado</option></select>
+  return `<div style="margin-bottom:10px"><label for="f-int-modo">Intervalo</label><select id="f-int-modo" onchange="document.getElementById('f-int-min-box').classList.toggle('hidden',this.value!=='personalizado')"><option value="padrao" ${p?'':'selected'}>Padrão da empresa (${pad} min)</option><option value="personalizado" ${p?'selected':''}>Personalizado</option></select>
   <div id="f-int-min-box" class="${p?'':'hidden'}" style="margin-top:6px"><label for="f-int-min">Duração contratual (minutos)</label><input type="number" id="f-int-min" min="1" max="720" step="1" inputmode="numeric" value="${p||''}" placeholder="Ex.: 120"/></div>
   <small style="display:block;margin-top:4px;color:var(--muted)">Usado só nos Relatórios Analíticos e na Ficha 1-on-1. Não muda as batidas do Quiosque nem o Banco de Horas.</small></div>`;
 }
