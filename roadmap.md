@@ -1,5 +1,13 @@
 # Roadmap
 
+## Organização mobile — revisão geral (prévia, sem publicar)
+- [x] Corrigir tabelas analíticas e fichas com identificação dos valores e grade compacta.
+- [x] Reduzir espaços de filtros, indicadores, cadastros, escalas e tratamento; preservar documentos e motor fiscal.
+- [x] Conferir telas em 360/400/768/1280px com dados fictícios: início, quatro relatórios, fichas, colaboradores, tratamento, escalas, banco, folha, aplicativos e empresa; entradas públicas sem rolagem lateral/erros. 342 testes e build OK; cache novo e recarga offline verificados.
+- [x] Revisar abertura: módulos após HTML inicial, preloads paralelos e fontes sem bloquear primeira tela; indicador com marca/repetição em conexão lenta; fundo e ícone de abertura preparados para as duas variantes Android. Recursos XML validados contra o template real; URLs/IDs, motor fiscal, NSR e filas intactos; sem publicação web.
+- [ ] Validação real de login/sincronização e abertura dos novos APKs em aparelho: bloqueada por ausência de sessão autorizada neste Supabase externo e de aparelho físico; exige gerar/instalar novos APKs. A navegação interna foi conferida apenas com dados fictícios.
+
+
 ## Entrada direta no login nos APKs ✅ (prévia, sem publicar)
 - [x] Corrigir a variante Gestor para abrir `https://vippontopro.app/gestor`, sem passar pela vitrine da raiz; Quiosque permanece em `/quiosque` e o alias legado continua sendo uma cópia do Quiosque.
 - [x] Corrigir também o atalho/link PWA do Gestor para `/gestor`, sem conta ou credenciais; raiz e `/conheca` continuam sendo a vitrine. Cache offline avançado para `ponto-static-20261203-entrada-login-apks-v1`.

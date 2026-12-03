@@ -74,6 +74,11 @@ jobs:
           print(f'Icone {os.environ["ICON_FILE"]} aplicado aos cinco mipmaps')
           PY
 
+      - name: Aplicar abertura institucional sem tela vazia
+        env:
+          ICON_FILE: ${{ matrix.icon }}
+        run: python3 scripts/configure-android-launch.py --icon "$ICON_FILE"
+
       - name: Gerar APK
         run: |
           cd android

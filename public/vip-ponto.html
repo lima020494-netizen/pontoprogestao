@@ -9,7 +9,7 @@
 <link rel="manifest" href="/manifest.webmanifest?v=20261118" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" />
+<script>document.addEventListener("DOMContentLoaded",()=>{const link=document.createElement("link");link.rel="stylesheet";link.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap';document.head.appendChild(link);},{once:true});</script>
 <script>
 /* Bibliotecas de exportação (PDF/Excel/ZIP) carregadas sob demanda, fora do carregamento inicial. */
 const __LIB_SRCS={pdf:[['/jspdf-2.5.1.umd.min.js',()=>!!(window.jspdf&&window.jspdf.jsPDF)],['/jspdf.plugin.autotable.min.js',()=>!!(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API&&window.jspdf.jsPDF.API.autoTable)]],zip:[['/jszip-3.10.1.min.js',()=>typeof JSZip!=='undefined']],xlsx:[['/xlsx-0.18.5.full.min.js',()=>typeof XLSX!=='undefined']]};
@@ -24,45 +24,45 @@ function garantirLib(grupo){
   return __LIB_PROM[grupo];
 }
 </script>
-<script src="/qrcode-generator.min.js"></script>
 <meta name="theme-color" content="#03446C" />
-<script src="/supabase-2.117.3.min.js"></script>
 <!-- Etapa 1: módulos locais síncronos; bootstrap e aliases legados permanecem no shell. -->
-<script src="/operacional/boot/namespace-v20261110-etapa1.js"></script>
-<script src="/operacional/core/formatos-v20261110-etapa1.js"></script>
-<script src="/operacional/boot/contexto-v20261110-etapa1.js"></script>
-<script src="/operacional/boot/compatibilidade-v20261110-etapa1.js"></script>
 <!-- Etapa 2: domínio puro compartilhado; o compositor é ligado ao estado legado no shell. -->
-<script src="/operacional/domain/escala-v20261110-etapa2.js"></script>
-<script src="/operacional/domain/ocorrencias-v20261110-etapa2.js"></script>
-<script src="/operacional/domain/jornada-v20261110-etapa2.js"></script>
-<script src="/operacional/domain/banco-v20261110-etapa2.js"></script>
-<script src="/operacional/domain/painel-dia-v20261114.js"></script>
-<script src="/operacional/domain/painel-periodo-v20261118.js"></script>
-<script src="/operacional/domain/painel-executivo-v20261123.js"></script>
-<script src="/operacional/domain/nucleo-v20261110-etapa2.js"></script>
 <!-- Etapa 3: dados e offline; autenticação e cliente Supabase permanecem no shell. -->
-<script src="/operacional/data/armazenamento-v20261110-etapa3.js"></script>
-<script src="/operacional/data/indexeddb-v20261110-etapa3.js"></script>
-<script src="/operacional/data/fila-offline-v20261110-etapa3.js"></script>
-<script src="/operacional/data/supabase-v20261110-etapa3.js"></script>
-<script src="/operacional/data/nucleo-v20261110-etapa3.js"></script>
 <!-- Etapa 4: documentos compartilhados; bibliotecas pesadas continuam sob garantirLib(). -->
-<script src="/operacional/reports/documentos-v20261110-etapa4.js"></script>
-<script src="/operacional/reports/folha-v20261110-etapa4.js"></script>
-<script src="/operacional/reports/fiscal-v20261110-etapa4.js"></script>
-<script src="/operacional/reports/exportacoes-v20261110-etapa4.js"></script>
-<script src="/operacional/features/portal/portal-colaborador-v20261203.js"></script>
 <!-- Etapa 7: Quiosque; o motor fiscal e o comprovante permanecem no shell. -->
-<script src="/operacional/features/quiosque/quiosque-v20261203.js"></script>
-<script src="/operacional/features/gestor/intervalo-refeicao-v20261202.js"></script>
-<script src="/operacional/reports/relatorios-analiticos-v20261120.js"></script>
-<script src="/operacional/reports/nucleo-v20261110-etapa4.js"></script>
-<script src="/operacional/gestor/matriz-escala-v20261112.js"></script>
-<script src="/operacional/gestor/seletor-periodo-v20261118.js"></script>
-<script src="/operacional/gestor/colaboradores-v20261121.js"></script>
-<script src="/operacional/gestor/visao-movel-v20261125.js"></script>
-<script src="/ponto-offline-register.js" defer></script>
+<link rel="preload" as="script" href="/qrcode-generator.min.js"/>
+<link rel="preload" as="script" href="/supabase-2.117.3.min.js"/>
+<link rel="preload" as="script" href="/operacional/boot/namespace-v20261110-etapa1.js"/>
+<link rel="preload" as="script" href="/operacional/core/formatos-v20261110-etapa1.js"/>
+<link rel="preload" as="script" href="/operacional/boot/contexto-v20261110-etapa1.js"/>
+<link rel="preload" as="script" href="/operacional/boot/compatibilidade-v20261110-etapa1.js"/>
+<link rel="preload" as="script" href="/operacional/domain/escala-v20261110-etapa2.js"/>
+<link rel="preload" as="script" href="/operacional/domain/ocorrencias-v20261110-etapa2.js"/>
+<link rel="preload" as="script" href="/operacional/domain/jornada-v20261110-etapa2.js"/>
+<link rel="preload" as="script" href="/operacional/domain/banco-v20261110-etapa2.js"/>
+<link rel="preload" as="script" href="/operacional/domain/painel-dia-v20261114.js"/>
+<link rel="preload" as="script" href="/operacional/domain/painel-periodo-v20261118.js"/>
+<link rel="preload" as="script" href="/operacional/domain/painel-executivo-v20261123.js"/>
+<link rel="preload" as="script" href="/operacional/domain/nucleo-v20261110-etapa2.js"/>
+<link rel="preload" as="script" href="/operacional/data/armazenamento-v20261110-etapa3.js"/>
+<link rel="preload" as="script" href="/operacional/data/indexeddb-v20261110-etapa3.js"/>
+<link rel="preload" as="script" href="/operacional/data/fila-offline-v20261110-etapa3.js"/>
+<link rel="preload" as="script" href="/operacional/data/supabase-v20261110-etapa3.js"/>
+<link rel="preload" as="script" href="/operacional/data/nucleo-v20261110-etapa3.js"/>
+<link rel="preload" as="script" href="/operacional/reports/documentos-v20261110-etapa4.js"/>
+<link rel="preload" as="script" href="/operacional/reports/folha-v20261110-etapa4.js"/>
+<link rel="preload" as="script" href="/operacional/reports/fiscal-v20261110-etapa4.js"/>
+<link rel="preload" as="script" href="/operacional/reports/exportacoes-v20261110-etapa4.js"/>
+<link rel="preload" as="script" href="/operacional/features/portal/portal-colaborador-v20261203.js"/>
+<link rel="preload" as="script" href="/operacional/features/quiosque/quiosque-v20261203.js"/>
+<link rel="preload" as="script" href="/operacional/features/gestor/intervalo-refeicao-v20261202.js"/>
+<link rel="preload" as="script" href="/operacional/reports/relatorios-analiticos-v20261120.js"/>
+<link rel="preload" as="script" href="/operacional/reports/nucleo-v20261110-etapa4.js"/>
+<link rel="preload" as="script" href="/operacional/gestor/matriz-escala-v20261112.js"/>
+<link rel="preload" as="script" href="/operacional/gestor/seletor-periodo-v20261118.js"/>
+<link rel="preload" as="script" href="/operacional/gestor/colaboradores-v20261121.js"/>
+<link rel="preload" as="script" href="/operacional/gestor/visao-movel-v20261125.js"/>
+<link rel="preload" as="script" href="/operacional/gestor/layout-mobile-v20261203.js"/>
 <style>
 /* ===================== DESIGN SYSTEM ===================== */
 :root{
@@ -1072,6 +1072,7 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
 @media(max-width:639px){#gestor-body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}}
 @media(prefers-reduced-motion:reduce){.modal:not(.hidden),.modal:not(.hidden)>.inner{animation:none!important}#gestor-body *{transition:none!important}}
 </style>
+<link rel="stylesheet" href="/operacional/gestor/layout-mobile-v20261203.css"/>
 </head>
 <body>
 
@@ -1203,6 +1204,41 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
   </div>
 </div>
 
+<!-- Modules retain their exact order, after the initial login is paintable. -->
+<script src="/qrcode-generator.min.js"></script>
+<script src="/supabase-2.117.3.min.js"></script>
+<script src="/operacional/boot/namespace-v20261110-etapa1.js"></script>
+<script src="/operacional/core/formatos-v20261110-etapa1.js"></script>
+<script src="/operacional/boot/contexto-v20261110-etapa1.js"></script>
+<script src="/operacional/boot/compatibilidade-v20261110-etapa1.js"></script>
+<script src="/operacional/domain/escala-v20261110-etapa2.js"></script>
+<script src="/operacional/domain/ocorrencias-v20261110-etapa2.js"></script>
+<script src="/operacional/domain/jornada-v20261110-etapa2.js"></script>
+<script src="/operacional/domain/banco-v20261110-etapa2.js"></script>
+<script src="/operacional/domain/painel-dia-v20261114.js"></script>
+<script src="/operacional/domain/painel-periodo-v20261118.js"></script>
+<script src="/operacional/domain/painel-executivo-v20261123.js"></script>
+<script src="/operacional/domain/nucleo-v20261110-etapa2.js"></script>
+<script src="/operacional/data/armazenamento-v20261110-etapa3.js"></script>
+<script src="/operacional/data/indexeddb-v20261110-etapa3.js"></script>
+<script src="/operacional/data/fila-offline-v20261110-etapa3.js"></script>
+<script src="/operacional/data/supabase-v20261110-etapa3.js"></script>
+<script src="/operacional/data/nucleo-v20261110-etapa3.js"></script>
+<script src="/operacional/reports/documentos-v20261110-etapa4.js"></script>
+<script src="/operacional/reports/folha-v20261110-etapa4.js"></script>
+<script src="/operacional/reports/fiscal-v20261110-etapa4.js"></script>
+<script src="/operacional/reports/exportacoes-v20261110-etapa4.js"></script>
+<script src="/operacional/features/portal/portal-colaborador-v20261203.js"></script>
+<script src="/operacional/features/quiosque/quiosque-v20261203.js"></script>
+<script src="/operacional/features/gestor/intervalo-refeicao-v20261202.js"></script>
+<script src="/operacional/reports/relatorios-analiticos-v20261120.js"></script>
+<script src="/operacional/reports/nucleo-v20261110-etapa4.js"></script>
+<script src="/operacional/gestor/matriz-escala-v20261112.js"></script>
+<script src="/operacional/gestor/seletor-periodo-v20261118.js"></script>
+<script src="/operacional/gestor/colaboradores-v20261121.js"></script>
+<script src="/operacional/gestor/visao-movel-v20261125.js"></script>
+<script src="/operacional/gestor/layout-mobile-v20261203.js"></script>
+<script src="/ponto-offline-register.js" defer></script>
 <script>
 /* ============================================================================
    Ponto Pro Gestão — App completo em arquivo único. 100% localStorage, sem backend.
