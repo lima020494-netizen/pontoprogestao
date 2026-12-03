@@ -5,10 +5,10 @@
     const S={...dependencias};
     Object.assign(S,namespace.obter('reports.documentos').criar(S));
     Object.assign(S,namespace.obter('reports.folha').criar(S));
-    Object.assign(S,namespace.obter('reports.fiscal').criar(S));
-    Object.assign(S,namespace.obter('reports.exportacoes').criar(S));
+    if(namespace.tem('reports.fiscal'))Object.assign(S,namespace.obter('reports.fiscal').criar(S));
+    if(namespace.tem('reports.exportacoes'))Object.assign(S,namespace.obter('reports.exportacoes').criar(S));
     Object.assign(S,namespace.obter('portal.colaborador').criar(S));
-    Object.assign(S,namespace.obter('reports.analiticos').criar(S));
+    if(namespace.tem('reports.analiticos'))Object.assign(S,namespace.obter('reports.analiticos').criar(S));
     Object.assign(S,dependencias.aliases||{});
     return S;
   }

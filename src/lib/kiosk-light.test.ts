@@ -25,6 +25,15 @@ const essential = [
   'operacional/data/nucleo-v20261110-etapa3.js',
   'operacional/features/quiosque/quiosque-v20261203.js',
 ];
+// Loaded only when the employee taps the portal in the light kiosk (sheet on screen, no PDF), but precached for offline use.
+const portalOnDemand = [
+  'operacional/domain/ocorrencias-v20261110-etapa2.js',
+  'operacional/domain/banco-v20261110-etapa2.js',
+  'operacional/reports/documentos-v20261110-etapa4.js',
+  'operacional/reports/folha-v20261110-etapa4.js',
+  'operacional/features/portal/portal-colaborador-v20261203.js',
+  'operacional/reports/nucleo-v20261110-etapa4.js',
+];
 const managerOnly = [
   'qrcode-generator.min.js',
   'operacional/domain/ocorrencias-v20261110-etapa2.js',
@@ -51,8 +60,9 @@ test('Quiosque Leve: only the terminal mode selects the reduced boot and disable
   assert.match(html, /MODO_QUIOSQUE_LEVE=new URLSearchParams\(location\.search\)\.get\('modo'\)==='quiosque'/);
   assert.match(html, /classList\.toggle\('quiosque-leve',MODO_QUIOSQUE_LEVE\)/);
   assert.match(html, /\.quiosque-leve \*,\.quiosque-leve \*::before,\.quiosque-leve \*::after\{animation:none!important;transition:none!important/);
-  assert.match(html, /\.quiosque-leve \.kiosk-portal-action,\.quiosque-leve \.login-manual-link\{display:none!important\}/);
-  assert.match(html, /const RELATORIOS_NUCLEO=MODO_QUIOSQUE_LEVE\?null:/);
+  assert.match(html, /\.quiosque-leve \.login-manual-link\{display:none!important\}/);
+  assert.doesNotMatch(html, /\.quiosque-leve \.kiosk-portal-action/);
+  assert.match(html, /let RELATORIOS_NUCLEO=MODO_QUIOSQUE_LEVE\?null:/);
   assert.match(html, /const VISAO_MOVEL=MODO_QUIOSQUE_LEVE\?null:/);
   assert.match(html, /const MATRIZ_ESCALA=MODO_QUIOSQUE_LEVE\?null:/);
 });
@@ -124,13 +134,14 @@ test('Quiosque Leve: service worker installs only essentials and caches manager 
   await install;
   assert.equal(batches.length, 1);
   for (const path of essential) assert.ok(batches[0]!.includes(`/${path}`), path);
-  for (const path of managerOnly) assert.ok(!batches[0]!.includes(`/${path}`), path);
+  for (const path of portalOnDemand) assert.ok(batches[0]!.includes(`/${path}`), path);
+  for (const path of managerOnly.filter(p => !portalOnDemand.includes(p))) assert.ok(!batches[0]!.includes(`/${path}`), path);
   for (const path of ['jspdf-2.5.1.umd.min.js', 'jspdf.plugin.autotable.min.js', 'jszip-3.10.1.min.js', 'xlsx-0.18.5.full.min.js']) assert.ok(!batches[0]!.includes(`/${path}`), path);
   let manager!: Promise<void>;
   handlers.get('message')?.({ data: { type: 'CACHE_MANAGER_ASSETS' }, waitUntil: (promise: Promise<void>) => { manager = promise; } });
   await manager;
   assert.equal(batches.length, 2);
-  for (const path of managerOnly) assert.ok(batches[1]!.includes(`/${path}`), path);
+  for (const path of managerOnly.filter(p => !portalOnDemand.includes(p))) assert.ok(batches[1]!.includes(`/${path}`), path);
   for (const path of ['jspdf-2.5.1.umd.min.js', 'jspdf.plugin.autotable.min.js', 'jszip-3.10.1.min.js', 'xlsx-0.18.5.full.min.js']) assert.ok(batches[1]!.includes(`/${path}`), path);
   assert.doesNotMatch(batches.flat().join('\n'), /\/api\/|\/rest\/|\/auth\/|pontos_pendentes/);
 });
@@ -154,4 +165,11 @@ test('Quiosque Leve: visual observers never start, while manager boot requests i
   assert.equal(kiosk.observers, 0); assert.equal(kiosk.messages.length, 0);
   const manager = await run(false);
   assert.equal(manager.observers, 1); assert.equal(manager.messages.length, 1); assert.equal(manager.messages[0].type, 'CACHE_MANAGER_ASSETS');
+});
+
+test('Quiosque Leve: portal loads on demand and hides PDF and link actions', () => {
+  for (const path of portalOnDemand) assert.ok(html.includes(`'/${path}'`), path);
+  assert.match(html, /portalSemPdf:MODO_QUIOSQUE_LEVE/);
+  const portal = read('operacional/features/portal/portal-colaborador-v20261203.js');
+  assert.match(portal, /S\.portalSemPdf\?'':`<button class="btn" onclick="baixarFolhaPortal/);
 });

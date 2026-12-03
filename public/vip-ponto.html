@@ -1082,7 +1082,7 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
 /* Quiosque Leve: sem animações, transições ou efeitos de composição no Android de 1 GB. */
 .quiosque-leve *,.quiosque-leve *::before,.quiosque-leve *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 .quiosque-leve .modal,.quiosque-leve .inner,.quiosque-leve .kiosk-shell{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.quiosque-leve .kiosk-portal-action,.quiosque-leve .login-manual-link{display:none!important}
+.quiosque-leve .login-manual-link{display:none!important}
 </style>
 <script>if(!MODO_QUIOSQUE_LEVE)document.write('<link rel="stylesheet" href="/operacional/gestor/layout-mobile-v20261203.css"/>');</script>
 </head>
@@ -1826,7 +1826,22 @@ function pedirPinGestor(){
     GERENCIADOR=g; fecharPinModal(); abrirGestor(); return null;
   });
 }
-function pedirPinPortal(){return RELATORIOS_NUCLEO.pedirPinPortal();}
+/* Quiosque Leve: o portal (só folha na tela, sem PDF) carrega seus módulos apenas quando o botão é tocado. */
+const PORTAL_LEVE_SCRIPTS=['/operacional/domain/ocorrencias-v20261110-etapa2.js','/operacional/domain/banco-v20261110-etapa2.js','/operacional/reports/documentos-v20261110-etapa4.js','/operacional/reports/folha-v20261110-etapa4.js','/operacional/features/portal/portal-colaborador-v20261203.js','/operacional/reports/nucleo-v20261110-etapa4.js'];
+let portalLevePronto=null;
+function carregarScriptPortal(src){return new Promise((ok,erro)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>erro(new Error(src));document.head.appendChild(s);});}
+function prepararPortalLeve(){
+  if(!portalLevePronto)portalLevePronto=(async()=>{
+    for(const src of PORTAL_LEVE_SCRIPTS)await carregarScriptPortal(src);
+    NUCLEO_OPERACIONAL=PontoProOperacional.obter('domain.nucleo').criar({get:(k,d)=>get(k,d),funcPorPin:p=>funcPorPin(p),cargaEscala:c=>cargaEscala(c)});
+    RELATORIOS_NUCLEO=criarRelatoriosNucleo();
+  })().catch(e=>{portalLevePronto=null;throw e;});
+  return portalLevePronto;
+}
+function pedirPinPortal(){
+  if(RELATORIOS_NUCLEO)return RELATORIOS_NUCLEO.pedirPinPortal();
+  return prepararPortalLeve().then(()=>RELATORIOS_NUCLEO.pedirPinPortal()).catch(()=>toast('Não foi possível abrir o portal agora. Tente de novo.',4000));
+}
 function abrirPinModal(titulo,lbl,cb){
   $('modal-pin').classList.remove('hidden');
   $('modal-pin-inner').innerHTML=`<h3>${titulo}</h3><label>${lbl}</label>
@@ -2309,7 +2324,7 @@ function salvarFunc(i){
 function delFunc(i){const fs=get('funcionarios',[]);const f=fs[i];if(!f)return;if(!confirm('Excluir o colaborador '+f.nome+'?\n\nA ficha, o PIN e a escala dele saem da lista. As batidas já registradas ficam guardadas no histórico.\n\nEsta ação não pode ser desfeita.'))return;log(`Excluiu empregado ${fs[i].nome}`);fs.splice(i,1);set('funcionarios',fs);abaFunc();}
 
 /* ============================== CÁLCULO — NÚCLEO ============================== */
-const NUCLEO_OPERACIONAL=PontoProOperacional.obter('domain.nucleo').criar({get:(k,d)=>get(k,d),funcPorPin:p=>funcPorPin(p),cargaEscala:c=>cargaEscala(c)});
+let NUCLEO_OPERACIONAL=PontoProOperacional.obter('domain.nucleo').criar({get:(k,d)=>get(k,d),funcPorPin:p=>funcPorPin(p),cargaEscala:c=>cargaEscala(c)});
 const PAINEL_EXECUTIVO=MODO_QUIOSQUE_LEVE?null:PontoProOperacional.obter('domain.painelExecutivo').criar({...NUCLEO_OPERACIONAL,addDias,toHHMM,toMin});
 const feriadoDe=iso=>NUCLEO_OPERACIONAL.feriadoDe(iso);
 const buscaNaEscala=(pin,data)=>NUCLEO_OPERACIONAL.buscaNaEscala(pin,data);
@@ -2347,7 +2362,8 @@ function inicioSemana(iso){
 function reordenarJornada(pin,iso){const all=get('batidas',[]),bs=all.filter(b=>!b.excluida&&b.pin===pin&&jornadaDe(b)===iso).sort(ordemJornada),mud=[];
   bs.forEach((b,i)=>{const t=b.fonte==='MANUAL'&&b.jornadaManual&&TIPOS.includes(b.tipoManual)?b.tipoManual:TIPOS[i]||b.tipo;if(b.tipo!==t){b.tipo=t;mud.push(b.nsr);}});if(mud.length){set('batidas',all);mud.forEach(n=>filaPonto(n));}}
 /* Documentos da Etapa 4: um núcleo, aliases globais e nenhuma apuração duplicada. */
-const RELATORIOS_NUCLEO=MODO_QUIOSQUE_LEVE?null:PontoProOperacional.obter('reports.nucleo').criar({
+let RELATORIOS_NUCLEO=MODO_QUIOSQUE_LEVE?null:criarRelatoriosNucleo();
+function criarRelatoriosNucleo(){return PontoProOperacional.obter('reports.nucleo').criar({portalSemPdf:MODO_QUIOSQUE_LEVE,
   get:(k,d)=>get(k,d),getConta:()=>CONTA,getGerenciador:()=>GERENCIADOR,getNtpOk:()=>NTP_OK,getSb:()=>sb,
   dadosFolha:(p,i,f)=>dadosFolha(p,i,f),resumoMensalFolha:d=>resumoMensalFolha(d),batidasDia:(p,d)=>batidasDia(p,d),funcPorPin:p=>funcPorPin(p),
   minutosTrabalhados:(b,f)=>minutosTrabalhados(b,f),difMin:(a,b)=>difMin(a,b),horarioEscala:(p,d)=>horarioEscala(p,d),dow,
@@ -2358,7 +2374,7 @@ const RELATORIOS_NUCLEO=MODO_QUIOSQUE_LEVE?null:PontoProOperacional.obter('repor
   assinaGerenciador:()=>assinaGerenciador(),abrirModal:h=>abrirModal(h),abrirPinModal:(t,l,cb)=>abrirPinModal(t,l,cb),fecharPinModal:()=>fecharPinModal(),sincronizarDevGlobal:()=>sincronizarDevGlobal(),statusTexto:f=>statusTexto(f),
   comprovanteTexto:b=>comprovanteTexto(b),cpDestaque:l=>cpDestaque(l),cpNegrito:(l,i)=>cpNegrito(l,i),cpfMascarado:c=>cpfMascarado(c),
   buscaNaEscala:(p,d)=>buscaNaEscala(p,d),celulaEscala:i=>celulaEscala(i),diasPeriodo:(i,f)=>diasPeriodo(i,f),logsParaBackup:()=>logsParaBackup()
-});
+});}
 function miniResumoFolha(d){return RELATORIOS_NUCLEO.miniResumoFolha(d);}
 const FOLHA_RODAPE=RELATORIOS_NUCLEO?.FOLHA_RODAPE||'',FOLHA_CIENCIA=RELATORIOS_NUCLEO?.FOLHA_CIENCIA||'';
 function modeloEspelho(d){return RELATORIOS_NUCLEO.modeloEspelho(d);}

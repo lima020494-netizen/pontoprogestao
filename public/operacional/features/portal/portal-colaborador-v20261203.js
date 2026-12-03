@@ -24,8 +24,8 @@ function criar(S){
         <div><label>Fim</label><input type="date" id="pe-fim" value="${hoje}"/></div>
         <div style="display:flex;align-items:flex-end;gap:8px">
           <button class="btn" onclick="portalGerar('${f.pin}')">Ver minha folha</button>
-          <button class="btn" onclick="baixarFolhaPortal('${f.pin}')">📄 Baixar PDF</button>
-          <button class="btn gold" onclick="solicitarFolhaPorEmailPortal('${f.pin}')">🔗 Compartilhar link seguro da folha</button>
+          ${S.portalSemPdf?'':`<button class="btn" onclick="baixarFolhaPortal('${f.pin}')">📄 Baixar PDF</button>
+          <button class="btn gold" onclick="solicitarFolhaPorEmailPortal('${f.pin}')">🔗 Compartilhar link seguro da folha</button>`}
         </div></div></div>
       <div id="pe-out"></div>`);
     portalGerar(f.pin);
