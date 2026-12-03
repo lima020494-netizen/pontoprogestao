@@ -59,11 +59,8 @@ test("Equipe Hoje marca Intervalo quando a última batida é saída para interva
   assert.equal(api.statusAoVivo(fs[0], "2026-11-25").t, "Intervalo");
 });
 
-test("perfil incompleto aponta para empresa e deixa de ser pendência após informar responsável", () => {
-  const empresa = { responsavel: "  ", logo: "logo-teste" };
-  const api = carregar().criar({ ...S, get: () => empresa });
-  assert.equal(api.notificacoes({}).length, 1);
-  assert.equal(api.notificacoes({})[0][3], "emp");
-  empresa.responsavel = "Henrique Lima";
-  assert.equal(api.notificacoes({})[0][3], undefined);
+test("cadastro incompleto não gera uma ação de notificação", () => {
+  const api = carregar().criar({ ...S, get: () => ({}) });
+  assert.equal(api.notificacoes({ linhas: [] }).length, 1);
+  assert.equal(api.notificacoes({ linhas: [] })[0][3], undefined);
 });

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Central de notificações — prévia, sem publicar
+- [x] Substituir lembretes de cadastro por avisos nominais de atraso, intervalo e hora extra, com acesso ao colaborador/data no Tratamento; empresa segue na gaveta, ações de conta mantidas.
+- [x] 351 testes aprovados; prévia em 400/1280px confirmou os quatro tipos de aviso, busca/data do colaborador no Tratamento e atualização de extra em curso para concluída, sem erros. Cálculos compartilhados e motor fiscal preservados; cache atualizado e build OK. Verificação com dados fictícios isolados; conta real permanece sem sessão autorizada disponível.
+
 ## Completar perfil — prévia, sem publicar
 - [x] Incluir responsável no formulário existente de Empresa & Parâmetros, salvar pelo mesmo fluxo e atualizar as pendências do avatar; preservar motor fiscal e sincronização.
 - [x] Atualizar cache offline; 344 testes aprovados e build OK. Clique, salvamento, releitura e desaparecimento do aviso conferidos em 400/1280px com dados fictícios isolados; conta real não verificada porque não há sessão autorizada disponível.

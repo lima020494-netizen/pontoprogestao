@@ -238,7 +238,7 @@
       if(tipo==='extras')S.pdfTabelaPadrao(doc,{y:doc.lastAutoTable.finalY+6,titulo:m.titulo,sub,head:['Critério gerencial'],body:[['50%/100% são classificações analíticas, não cálculo salarial. O banco mantém o fator configurado pela empresa.']]});
       S.pdfRodapesPadrao(doc,S.getConta()||'Gestor');doc.save('Relatorio_'+tipo+'_'+dados.periodo.inicio+'_'+dados.periodo.fim+'.pdf');S.log('Exportou relatório analítico: '+tipo+' '+sub);
     }
-    return { calcularRelatoriosAnaliticos, modeloFichaPontualidade, modeloFichaIntervalos, blocosFichaIntervalos, excessosIntervalo, modeloRelatorio, pdfRelatorioAnalitico, pdfFichaPontualidade, pdfFichaIntervalos:args=>pdfFichaPontualidade({...args,intervalo:true}) };
+    return { calcularRelatoriosAnaliticos, modeloFichaPontualidade, modeloFichaIntervalos, blocosFichaIntervalos, ocorrenciasIntervalo, excessosIntervalo, modeloRelatorio, pdfRelatorioAnalitico, pdfFichaPontualidade, pdfFichaIntervalos:args=>pdfFichaPontualidade({...args,intervalo:true}) };
   }
 
   namespace.definir('reports.analiticos', Object.freeze({ criar }));

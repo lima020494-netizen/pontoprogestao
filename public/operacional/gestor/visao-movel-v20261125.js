@@ -67,17 +67,31 @@ function criar(S){
   /* Cartão de colaborador: avatar, nome, cargo/jornada e chips de carga semanal e contato. */
   function cartaoColaborador(f,hoje){const esc=S.esc,ini=inicioSemana(S,hoje),min=Array.from({length:7},(_,i)=>S.addDias(ini,i)).reduce((t,d)=>t+Math.max(0,S.previstoDia(f,d)||0),0),h=Math.round(min/60);return {av:`<span class="mv-av" style="background:${corDe(f.pin)}">${esc(iniciais(f.nome))}</span>`,jornada:jornadaTexto(f,hoje),horas:h};}
   function notificacoes(o){
-    const n=[],e=S.get('empregador',{})||{};
+    const n=[];
+    const aviso=(l,tipo,icone,titulo,detalhe,minutos=0)=>n.push([icone,`${l.f.nome||'Colaborador'} ${titulo}`,`${S.brOf(l.data)} · ${detalhe}`,'__notificacao',l.f.pin,l.data,tipo,minutos]);
+    for(const l of o.linhas||[]){
+      if((l.f.status||'Ativo')==='Desligado')continue;
+      const bs=l.bs||[],entrada=bs.find(b=>b.tipo==='Entrada'),ultima=bs[bs.length-1];
+      const encerrada=bs.some(b=>b.tipo==='Saída')||l.status==='concluido';
+      const atraso=entrada?Math.max(0,(S.atrasoDia?.(l.f.pin,l.data,bs,l.previsto)||0)-10):0;
+      if(atraso>0)aviso(l,'atraso','⏰','registrou entrada com atraso',`${S.toHHMM(atraso)} após a tolerância de 10 min. Entrada às ${entrada.hora}.`,atraso);
+      else if(l.status==='ausente')aviso(l,'entrada_pendente','⏰','ainda não registrou entrada',`Entrada prevista às ${l.inicio}; tolerância ultrapassada.`);
+      if(encerrada){
+        for(const i of S.ocorrenciasIntervalo?.(l.f,[{data:l.data}])||[])aviso(l,'intervalo','⚠️',i.bloco==='parcial'?'usufruiu intervalo parcial':'encerrou sem intervalo completo registrado',`Intervalo ${S.toHHMM(i.pausa)} de ${S.toHHMM(i.previsto)}; ${S.toHHMM(i.suprimido)} não usufruídos.`,i.suprimido);
+      }else if(l.motivoAlerta){
+        aviso(l,'intervalo_em_curso','⚠️','tem alerta de intervalo',l.motivoAlerta);
+      }
+      const trabalhando=ultima&&(ultima.tipo==='Entrada'||ultima.tipo==='Entrada Intervalo');
+      const extra=encerrada?Math.max(0,(S.trabalhadoDia?.(l.f,bs)||0)-l.previsto):trabalhando?Math.max(0,l.extraMin||0):0;
+      if(extra>0)aviso(l,encerrada?'extra_concluida':'extra_em_curso','🕒',encerrada?'fez hora extra':'está fazendo hora extra',`${S.toHHMM(extra)} ${encerrada?'apuradas na jornada':'além da saída prevista'}.`,extra);
+    }
     if(o.pendentes)n.push(['📶','Batidas aguardando envio',`${o.pendentes} marcação(ões) serão enviadas quando houver conexão.`]);
-    if(o.alertas)n.push(['⚠️','Pontos para tratar',`${o.alertas} ocorrência(s) hoje no Tratamento de Ponto.`,'bat']);
-    if(!e.logo)n.push(['🏢','Coloque o logo da empresa','Ele aparece nos comprovantes e na folha.','emp']);
-    if(!String(e.responsavel||'').trim())n.push(['👤','Complete o perfil','Informe o responsável pela empresa.','emp']);
     if(!n.length)n.push(['✅','Tudo em dia','Nenhuma pendência no momento.']);
     return n;
   }
   function menuAvatar(o){
     const esc=S.esc,ns=notificacoes(o);
-    return `<div class="mv-menu-prof"><span class="mv-av lg">${esc(iniciais(o.nome))}</span><div><strong>${esc(o.nome)}</strong><small>${esc(o.email||o.funcao||'')}</small><small>${esc(o.plano||'')}</small></div></div><div class="mv-menu-sec"><h4>Notificações</h4>${ns.map(([i,t,d,k])=>`<button type="button" class="mv-noti"${k?` data-mv="${k}"`:' disabled'}><span aria-hidden="true">${i}</span><div><strong>${esc(t)}</strong><small>${esc(d)}</small></div></button>`).join('')}</div><div class="mv-menu-act"><button type="button" class="btn ghost" data-mv="emp">Perfil da empresa</button><button type="button" class="btn ghost" data-mv="__senha">🔑 Alterar senha</button><button type="button" class="btn ghost" data-mv="__bloquear">🔒 Bloquear</button><button type="button" class="btn ghost" data-mv="__sair">⏻ Sair</button></div>`;
+    return `<div class="mv-menu-prof"><span class="mv-av lg">${esc(iniciais(o.nome))}</span><div><strong>${esc(o.nome)}</strong><small>${esc(o.email||o.funcao||'')}</small><small>${esc(o.plano||'')}</small></div></div><div class="mv-menu-sec"><h4>Central de notificações</h4>${ns.map(([i,t,d,k,pin,data])=>`<button type="button" class="mv-noti"${k?` data-mv="${k}" data-pin="${esc(pin||'')}" data-data="${esc(data||'')}"`:' disabled'}><span aria-hidden="true">${i}</span><div><strong>${esc(t)}</strong><small>${esc(d)}</small></div></button>`).join('')}</div><div class="mv-menu-act"><button type="button" class="btn ghost" data-mv="__senha">🔑 Alterar senha</button><button type="button" class="btn ghost" data-mv="__bloquear">🔒 Bloquear</button><button type="button" class="btn ghost" data-mv="__sair">⏻ Sair</button></div>`;
   }
   return Object.freeze({resumo,html,conteudo,notificacoes,menuAvatar,statusDia,statusAoVivo,semanaEscala,textoSemana,diagnosticoSemana,cartaoColaborador});
 }
