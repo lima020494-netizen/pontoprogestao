@@ -52,6 +52,7 @@ function garantirLib(grupo){
 <script src="/operacional/reports/folha-v20261110-etapa4.js"></script>
 <script src="/operacional/reports/fiscal-v20261110-etapa4.js"></script>
 <script src="/operacional/reports/exportacoes-v20261110-etapa4.js"></script>
+<script src="/operacional/features/portal/portal-colaborador-v20261203.js"></script>
 <script src="/operacional/features/gestor/intervalo-refeicao-v20261202.js"></script>
 <script src="/operacional/reports/relatorios-analiticos-v20261120.js"></script>
 <script src="/operacional/reports/nucleo-v20261110-etapa4.js"></script>
@@ -1809,12 +1810,7 @@ function pedirPinGestor(){
     GERENCIADOR=g; fecharPinModal(); abrirGestor(); return null;
   });
 }
-function pedirPinPortal(){
-  abrirPinModal('Portal do Empregado','Seu PIN',pin=>{
-    const f=funcPorPin(pin); if(!f) return 'PIN não encontrado.';
-    fecharPinModal(); portalEmpregado(f); return null;
-  });
-}
+function pedirPinPortal(){return RELATORIOS_NUCLEO.pedirPinPortal();}
 function abrirPinModal(titulo,lbl,cb){
   $('modal-pin').classList.remove('hidden');
   $('modal-pin-inner').innerHTML=`<h3>${titulo}</h3><label>${lbl}</label>
@@ -1827,22 +1823,8 @@ function abrirPinModal(titulo,lbl,cb){
 }
 function confirmarPinModal(){const r=window.__pinCb($('mp-pin').value.trim());if(r)$('mp-msg').innerHTML=`<div class="alert err">${r}</div>`;}
 function fecharPinModal(){$('modal-pin').classList.add('hidden');}
-function portalEmpregado(f){
-  const hoje=hojeISO(), ini=hoje.slice(0,8)+'01';
-  abrirModal(`<div class="row"><h3>Portal do Empregado — ${esc(f.nome)}</h3>
-    <button class="btn sm ghost right" onclick="fecharModal()">✕ Fechar</button></div>
-    <div class="card"><div class="grid g3">
-      <div><label>Início</label><input type="date" id="pe-ini" value="${ini}"/></div>
-      <div><label>Fim</label><input type="date" id="pe-fim" value="${hoje}"/></div>
-      <div style="display:flex;align-items:flex-end;gap:8px">
-        <button class="btn" onclick="portalGerar('${f.pin}')">Ver minha folha</button>
-        <button class="btn" onclick="baixarFolhaPortal('${f.pin}')">📄 Baixar PDF</button>
-        <button class="btn gold" onclick="solicitarFolhaPorEmailPortal('${f.pin}')">🔗 Compartilhar link seguro da folha</button>
-      </div></div></div>
-    <div id="pe-out"></div>`);
-  portalGerar(f.pin);
-}
-function portalGerar(pin){const i=$('pe-ini').value,f=$('pe-fim').value;$('pe-out').innerHTML=`<div class="exec-kpis folha-kpis"></div>`+htmlFolha(pin,i,f);kpisFolha(pin,i,f,$('pe-out').firstElementChild);}
+function portalEmpregado(f){return RELATORIOS_NUCLEO.portalEmpregado(f);}
+function portalGerar(pin){return RELATORIOS_NUCLEO.portalGerar(pin);}
 function abrirModal(html){$('modal-generico').classList.remove('treatment-drawer');$('modal-generico').classList.remove('hidden');$('modal-generico-inner').innerHTML=html;}
 function fecharModal(){$('modal-generico').classList.add('hidden');$('modal-generico').classList.remove('treatment-drawer');if(window.__tratFoco){window.__tratFoco.focus();window.__tratFoco=null;}}
 
@@ -2371,10 +2353,10 @@ const RELATORIOS_NUCLEO=PontoProOperacional.obter('reports.nucleo').criar({
   dadosFolha:(p,i,f)=>dadosFolha(p,i,f),resumoMensalFolha:d=>resumoMensalFolha(d),batidasDia:(p,d)=>batidasDia(p,d),funcPorPin:p=>funcPorPin(p),
   minutosTrabalhados:(b,f)=>minutosTrabalhados(b,f),difMin:(a,b)=>difMin(a,b),horarioEscala:(p,d)=>horarioEscala(p,d),dow,
   toHHMM,toSaldo,brOf,esc,isoOf,hhmm,getHoraOficial:()=>getHoraOficial(),hojeISO:()=>hojeISO(),devCfg:()=>devCfg(),logoApp:()=>logoApp(),
-  garantirLib:g=>garantirLib(g),garantirHistorico:d=>garantirHistorico(d),log:m=>log(m),toast:(m,t)=>toast(m,t),$:id=>$(id),
+  garantirLib:g=>garantirLib(g),garantirHistorico:d=>garantirHistorico(d),log:m=>log(m),toast:(m,t)=>toast(m,t),$:id=>$(id),kpisFolha:(p,i,f,el)=>kpisFolha(p,i,f,el),
   periodoFolhaValido:()=>periodoFolhaValido(),dadosResumoBanco:()=>dadosResumoBanco(),periodoDash:()=>periodoDash(),loteValida:()=>loteValida(),
   cargaEscala:e=>cargaEscala(e),calcBanco:(p,i,f)=>calcBanco(p,i,f),addDias,ordemJornada:(a,b)=>ordemJornada(a,b),jornadaDe:b=>jornadaDe(b),ocorrenciaDia:(p,d)=>ocorrenciaDia(p,d),regraOcorrencia:t=>regraOcorrencia(t),
-  assinaGerenciador:()=>assinaGerenciador(),abrirModal:h=>abrirModal(h),sincronizarDevGlobal:()=>sincronizarDevGlobal(),statusTexto:f=>statusTexto(f),
+  assinaGerenciador:()=>assinaGerenciador(),abrirModal:h=>abrirModal(h),abrirPinModal:(t,l,cb)=>abrirPinModal(t,l,cb),fecharPinModal:()=>fecharPinModal(),sincronizarDevGlobal:()=>sincronizarDevGlobal(),statusTexto:f=>statusTexto(f),
   comprovanteTexto:b=>comprovanteTexto(b),cpDestaque:l=>cpDestaque(l),cpNegrito:(l,i)=>cpNegrito(l,i),cpfMascarado:c=>cpfMascarado(c),
   buscaNaEscala:(p,d)=>buscaNaEscala(p,d),celulaEscala:i=>celulaEscala(i),diasPeriodo:(i,f)=>diasPeriodo(i,f),logsParaBackup:()=>logsParaBackup()
 });
@@ -3329,30 +3311,8 @@ function toggleSenha(){const i=$('l-senha');i.type=i.type==='password'?'text':'p
 const EMAIL_SERVICO_ATIVO=RELATORIOS_NUCLEO.EMAIL_SERVICO_ATIVO;
 async function enviarArquivoPorEmail(opcoes){return RELATORIOS_NUCLEO.enviarArquivoPorEmail(opcoes);}
 async function baixarFolhaPortal(pin){return RELATORIOS_NUCLEO.baixarFolhaPortal(pin);}
-/* Portal: envia o MESMO PDF oficial da Folha Individual (com logo) */
-async function solicitarFolhaPorEmailPortal(pin){
-  const f=funcPorPin(pin); if(!f) return toast('Funcionário não encontrado.',3000);
-  const ini=$('pe-ini').value,fim=$('pe-fim').value; if(!ini||!fim) return toast('Selecione o período.',3000);
-  if(ini.slice(0,7)!==fim.slice(0,7)) return toast('O link é mensal. Selecione datas do mesmo mês.',4000);
-  const {data:sessionData}=await sb.auth.getSession(),token=sessionData.session?.access_token;
-  if(!token) return toast('Entre novamente para gerar o link seguro.',4000);
-  toast('Criando link seguro…',2500);
-  const response=await fetch('/api/public/folha-link',{method:'POST',headers:{'content-type':'application/json','authorization':`Bearer ${token}`},body:JSON.stringify({pin,competencia:ini.slice(0,7)})});
-  const result=await response.json();
-  if(!response.ok) return toast(result.error||'Não foi possível criar o link.',5000);
-  const mes=MESES[Number(ini.slice(5,7))-1],assunto=`Folha de Ponto — ${f.nome} — ${mes}/${ini.slice(0,4)}`;
-  const texto=`Olá, ${f.nome}. Acesse sua folha de ponto de ${mes}/${ini.slice(0,4)} pelo link seguro abaixo. O acesso expira em 7 dias.\n\n${result.url}`;
-  if(f.email){
-    try{await navigator.clipboard.writeText(result.url);}catch(e){}
-    location.href=`mailto:${encodeURIComponent(f.email)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(texto)}`;
-    log(`Portal: link mensal gerado para ${f.nome} (${ini.slice(0,7)})`);
-    return;
-  }
-  if(navigator.share){try{await navigator.share({title:assunto,text:texto});log(`Portal: link mensal compartilhado com ${f.nome}`);return;}catch(e){if(e.name==='AbortError')return;}}
-  try{await navigator.clipboard.writeText(result.url);toast('Link copiado. Cadastre o e-mail do colaborador para o envio automático.',5000);}catch(e){}
-  location.href=`mailto:?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(texto)}`;
-  log(`Portal: link mensal gerado para ${f.nome} (${ini.slice(0,7)})`);
-}
+/* Portal: link mensal seguro; a implementação fica em portal.colaborador. */
+async function solicitarFolhaPorEmailPortal(pin){return RELATORIOS_NUCLEO.solicitarFolhaPorEmailPortal(pin);}
 async function compartilharFolhaKiosk(pin){
   const f=funcPorPin(pin); if(!f) return toast('Funcionário não encontrado.',3000);
   const hoje=hojeISO(),competencia=hoje.slice(0,7);

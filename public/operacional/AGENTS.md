@@ -9,3 +9,4 @@
 - Employee autocomplete mounts through one shared observer while retaining legacy field IDs; this keeps existing sheet/bank/report handlers compatible.- The manager overview/avatar menu module (gestor.visaoMovel) is read-only and navigates via delegated data-mv clicks; it never writes punches, bank or audit and keeps the inline handler count stable.
 
 - Employee meal-break duration lives in `intervalo_duracao_min` (null = company default) via `gestor.intervaloRefeicao`; it only feeds analytical reports/1-on-1 and never touches tiposDo, preAssinalado, jornada or bank.
+- The employee portal/monthly link module (`portal.colaborador`) composes through `reports.nucleo` and keeps legacy delegates; it reuses shared sheet/PDF results and never reimplements tokens, calculations, offline punches or synchronization.

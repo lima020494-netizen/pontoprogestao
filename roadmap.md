@@ -1,5 +1,10 @@
 # Roadmap
 
+## Modularização — Etapa 6: Portal do Colaborador ✅ (prévia, sem publicar)
+- [x] Extrair PIN, apresentação da folha, PDF e criação/compartilhamento do link mensal para `portal.colaborador`, composto por `reports.nucleo` com os cinco handlers legados delegando ao módulo.
+- [x] Preservar folha/PDF compartilhados, token opaco mensal, cálculos, Portaria 671, NSR, IndexedDB, fila e sincronização; cache `ponto-static-20261203-portal-etapa6-v1` inclui o novo módulo sem dados/APIs.
+- [x] 328 testes em 49 arquivos e build OK; prévia fictícia gerou folha e PDF de uma página, validou o POST com PIN/competência e recarregou offline com o módulo em cache. Sessão/link foram simulados; conta real não testada. Registro em `docs/etapa-6-portal.md`.
+
 ## Ajustes de 29/11 (prévia, sem publicar)
 - [x] Isolar diálogos da página do Gestor; rolagem livre e retorno ao topo antes/depois de trocar abas, inclusive subabas.
 - [x] Super Admin com e-mail/senha e papel admin validado no servidor pelo acesso do próprio usuário, sem PIN secundário; manter controles de licenças, empresas e configurações.

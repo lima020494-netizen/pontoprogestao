@@ -212,14 +212,6 @@ async function enviarArquivoPorEmail({para,assunto,nome,blob,mime,base64}){
   return true;
 }
 
-async function baixarFolhaPortal(pin){
-  const f=S.funcPorPin(pin); if(!f) return S.toast('Funcionário não encontrado.',3000);
-  const ini=S.$('pe-ini').value,fim=S.$('pe-fim').value; if(!ini||!fim) return S.toast('Selecione o período.',3000);
-  const pdf=await S.gerarPDFComLogo({folhas:[S.gerarFolhaMTE(pin,ini,fim)]});
-  pdf.doc.save(`Folha_${f.nome.replace(/\s+/g,'_')}_${S.MESES[Number(ini.slice(5,7))-1]}.pdf`);
-  S.log(`Portal: ${f.nome} baixou a folha em PDF (${S.brOf(ini)}–${S.brOf(fim)})`);
-}
-
 async function baixarFolhaLink(){const d=window.__folhaLink;if(!d)return;const pdf=await S.gerarPDFComLogo({folhas:[S.gerarFolhaMTE(d.pin,d.ini,d.fim)]});pdf.doc.save(`Folha_${String(d.nome||'Funcionario').replace(/\s+/g,'_')}_${d.ini.slice(0,7)}.pdf`);}
 
 function linhasPins(){return S.get('funcionarios',[]).map(f=>[f.nome,f.cpf||'',f.cargo||f.funcao||'',f.departamento||'',f.pin,S.statusTexto(f)]);}
@@ -245,7 +237,7 @@ async function enviarBackupPorEmail(para){
   return S.enviarArquivoPorEmail({para,assunto:'Backup Ponto Pro Gestão',nome:`Backup_Ponto_Pro_Gestao_${S.hojeISO()}.zip`,blob,mime:'application/zip'});
 }
 
-  return {baixar,comprovantePDF,gradeEscala,planilhaEscala,csvEscala,modeloCSVEscala,pdfResumoBanco,csvResumoBanco,textoMovBanco,linhasExtratoBanco,pdfExtratoBanco,pdfDash,baixarPDFFolha,dadosFechamentoContador,pacoteContador,lotePDF,lotePDFZip,loteXML,MANUAL,manualPDF,MESES,EMAIL_SERVICO_ATIVO,enviarArquivoPorEmail,baixarFolhaPortal,baixarFolhaLink,linhasPins,pdfPins,csvDe,enviarBackupPorEmail};
+  return {baixar,comprovantePDF,gradeEscala,planilhaEscala,csvEscala,modeloCSVEscala,pdfResumoBanco,csvResumoBanco,textoMovBanco,linhasExtratoBanco,pdfExtratoBanco,pdfDash,baixarPDFFolha,dadosFechamentoContador,pacoteContador,lotePDF,lotePDFZip,loteXML,MANUAL,manualPDF,MESES,EMAIL_SERVICO_ATIVO,enviarArquivoPorEmail,baixarFolhaLink,linhasPins,pdfPins,csvDe,enviarBackupPorEmail};
   }
 
   namespace.definir('reports.exportacoes', Object.freeze({ criar }));
