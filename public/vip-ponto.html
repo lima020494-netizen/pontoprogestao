@@ -1783,6 +1783,9 @@ function imprimirRawBT(linhas){
   try{
     const b64=escposComprovante(linhas), alvo=(()=>{try{return window.top.location;}catch(e){return window.location;}})();
     // Sem browser_fallback_url para a Play Store: se o app não existir, o Chrome permanece na página.
+    /* No APK (WebView) o esquema intent: é ignorado em silêncio; o próprio esquema rawbt: abre o RawBT. */
+    const webview=/; wv\)/.test(navigator.userAgent)||(()=>{try{return !!window.top.Capacitor;}catch(e){return !!window.Capacitor;}})();
+    if(webview){alvo.href=`rawbt:base64,${b64}`;toast('Comprovante enviado à impressora térmica.',2000);return true;}
     alvo.href=`intent:base64,${b64}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;S.browser_fallback_url=${encodeURIComponent('about:blank#rawbt-ausente')};end;`;
     toast('Comprovante enviado à impressora térmica.',2000);
     return true;
