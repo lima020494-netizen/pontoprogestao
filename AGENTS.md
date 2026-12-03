@@ -19,7 +19,7 @@
 - Dismissed manager onboarding is stored in an account-scoped legacy namespace key so one company's choice cannot hide another company's onboarding.
 - Preserve hardware IDs; normalize regulatory copy on read.
 - Kiosk libraries are version-pinned static files; offline cache excludes API/auth/company data.
-- Drawer closes before deferred render; reset manager scroll before/after rendering. Dialog CSS excludes #tela-gestor to keep one vertical scroller.
+- Dialog CSS excludes #tela-gestor (see public/AGENTS.md).
 - Holidays/rest use zero planned time; Sunday/holiday bank uses employer factor, never salary premiums. Generic rest never infers debt.
 - Shared occurrence rules drive sheet/bank/XLS and treatment inbox/batch validation to avoid divergent calculations; periods sync/edit/delete as a unit. External work never synthesizes punches; vacation is neutral.
 - Export libraries (jspdf/autotable/jszip/xlsx) load on demand via garantirLib(), never in the initial head; every export entry point awaits it first.
@@ -39,8 +39,8 @@
 - Manager kiosk links and QR contain only the same-origin /quiosque URL, never account identifiers or credentials; opening another device still requires the existing company sign-in.
 - Manager limits follow plans; hidden reserves never count.
 - Accountant closing excludes open/future absences without altering PDF calculations.
-- Capacitor hosts HTTPS /quiosque; the kiosk APK alone injects window.SunmiPrinter (official Sunmi SDK via scripts/configure-sunmi-printer.py) and counts a print only when printLines returns true. Why: D2 mini prints without RawBT; other devices fall back.
-- Text over dark navy surfaces must be declared with ID-scoped specificity (e.g. `#gestor-body td.dept-head`) so the shared `#gestor-body td/label` color defaults cannot darken it; contrast.test.ts locks every dark surface to AA.
+- Kiosk APK alone injects window.SunmiPrinter (official SDK, scripts/configure-sunmi-printer.py); print counts only when printLines returns true.
+- Dark-navy text uses ID-scoped selectors (e.g. `#gestor-body td.dept-head`); contrast.test.ts locks AA.
 - Stable reads use account-scoped expiring IndexedDB; auth/punches never use it and audit paginates. data.nucleo composes versioned modules; the shell owns auth/client and aliases, preserving offline sync. Daily control uses loaded data and shared calculations; only pre-06:00 overnight review backfills yesterday, never recurring cloud polling.
 - Linked managers: gestor_vinculos (trigger-synced from "gerenciadores", max 4, owner-only) + conta_gestor() in isolamento_conta; license uses linked account. Why: own credentials, no shared PIN, DB-enforced.
 - Treatment edits: one draft/one reason/one save in Detalhes and Esquecimento; never touch midnight ordering. Interval 1-on-1 has 3 blocks; excesses never count as suppressed.
