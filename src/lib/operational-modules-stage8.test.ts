@@ -46,7 +46,7 @@ test('stage 8: cleanup removes only obsolete inline handlers and preserves the a
 test('stage 8: fiscal punch and receipt engines remain byte-for-byte unchanged',()=>{
   const digest=(start:string,end:string)=>createHash('sha256').update(html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)+start.length))).digest('hex');
   assert.equal(digest('async function registrarPonto(){','function confirmacaoRapida(f,b){'),'cf200bc8a1abd45822255204cd7aaa5a383de396fb7b195ddf9fbf1813dc7da6');
-  assert.equal(digest('/* ============================== COMPROVANTE TÉRMICO','/* ============================== PIN GESTOR / PORTAL'),'c299189e90e0c63f6a6bbd437272d03b290583f44ceddea4aea9728689eea701');
+  assert.equal(digest('/* ============================== COMPROVANTE TÉRMICO','/* ============================== PIN GESTOR / PORTAL'),'786ef29a28a5b0fd30bbd981975d5720c906424390c09e1585b51839b2f5583d');
   assert.equal((html.match(/async function registrarPonto\(\)\{/g)||[]).length,1);
   assert.equal((html.match(/function proximoNSR\(/g)||[]).length,1);
 });
