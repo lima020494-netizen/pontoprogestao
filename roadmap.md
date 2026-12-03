@@ -1,5 +1,10 @@
 # Roadmap
 
+## Modularização — Etapa 7: Quiosque ✅ (prévia, sem publicar)
+- [x] Extrair PIN, mascaramento, identificação, histórico da jornada e confirmação visual para `quiosque.terminal`, com oito delegados globais e os mesmos handlers; gravação, NSR, jornada, fila, sincronização e comprovante permanecem no motor anterior.
+- [x] Cache `ponto-static-20261203-quiosque-etapa7-v1` inclui o módulo sem APIs/auth/dados; testes SHA-256 confirmam `registrarPonto` e comprovante byte a byte iguais à linha de base.
+- [x] 337 testes em 50 arquivos e build OK. Prévia fictícia em 390 px confirmou PIN, NSR 000000001, batida/fila offline, impressão apenas explícita e histórico após recarga offline, sem erros; todas as chamadas à nuvem foram bloqueadas e nenhum dado real foi usado. Impressora física e sincronização autenticada real não testadas. Registro em `docs/etapa-7-quiosque.md`.
+
 ## Modularização — Etapa 6: Portal do Colaborador ✅ (prévia, sem publicar)
 - [x] Extrair PIN, apresentação da folha, PDF e criação/compartilhamento do link mensal para `portal.colaborador`, composto por `reports.nucleo` com os cinco handlers legados delegando ao módulo.
 - [x] Preservar folha/PDF compartilhados, token opaco mensal, cálculos, Portaria 671, NSR, IndexedDB, fila e sincronização; cache `ponto-static-20261203-portal-etapa6-v1` inclui o novo módulo sem dados/APIs.

@@ -53,6 +53,8 @@ function garantirLib(grupo){
 <script src="/operacional/reports/fiscal-v20261110-etapa4.js"></script>
 <script src="/operacional/reports/exportacoes-v20261110-etapa4.js"></script>
 <script src="/operacional/features/portal/portal-colaborador-v20261203.js"></script>
+<!-- Etapa 7: Quiosque; o motor fiscal e o comprovante permanecem no shell. -->
+<script src="/operacional/features/quiosque/quiosque-v20261203.js"></script>
 <script src="/operacional/features/gestor/intervalo-refeicao-v20261202.js"></script>
 <script src="/operacional/reports/relatorios-analiticos-v20261120.js"></script>
 <script src="/operacional/reports/nucleo-v20261110-etapa4.js"></script>
@@ -1532,7 +1534,11 @@ function excluirGer(i){
 }
 
 /* ============================== TELA INICIAL — PIN ============================== */
-let PIN='', PIN_TIMERS=[], LIMPA_TIMER=null;
+let PIN='';
+const QUIOSQUE_NUCLEO=PontoProOperacional.obter('quiosque.terminal').criar({
+  $,document,lerPin:()=>PIN,definirPin:valor=>{PIN=valor;},funcPorPin,jornadaAtualISO,batidasJornada,
+  brOf,esc,migrarTudoSunmiParaSupabase,carregarNuvem,atualizaStatus,toast,
+});
 function telaHome(){
   if(MODO_GESTOR)return bloquearGestor();
   $('tela-empregador').classList.add('hidden'); $('tela-login').classList.add('hidden');
@@ -1542,51 +1548,14 @@ function telaHome(){
   $('home-fantasia').textContent=e.fantasia||e.razao||'Ponto Pro Gestão';
   pinLimpar();
 }
-function renderPin(){
-  const d=$('pin-display'); d.innerHTML='';
-  for(let i=0;i<4;i++){
-    const c=document.createElement('div'); c.className='pin-dot'+(PIN[i]?' on':'');
-    c.textContent=PIN[i]?(PIN_VIS[i]?PIN[i]:'•'):''; d.appendChild(c);
-  }
-}
-let PIN_VIS=[];
-function pinAdd(n){
-  if(PIN.length>=4) return;
-  PIN+=n; const idx=PIN.length-1; PIN_VIS[idx]=true; renderPin();
-  // REGRA OURO: número visível 1 segundo, depois vira bolinha
-  PIN_TIMERS.push(setTimeout(()=>{PIN_VIS[idx]=false;renderPin();},1000));
-  if(PIN.length===4) setTimeout(buscarFuncionario,250);
-}
-function pinBack(){PIN=PIN.slice(0,-1);PIN_VIS.pop();renderPin();$('nome-func').textContent='';$('hist-dia').innerHTML='';}
-function pinLimpar(){PIN='';PIN_VIS=[];PIN_TIMERS.forEach(clearTimeout);PIN_TIMERS=[];clearTimeout(LIMPA_TIMER);renderPin();$('nome-func').textContent='';$('hist-dia').innerHTML='';}
-function agendarLimpeza(){clearTimeout(LIMPA_TIMER);LIMPA_TIMER=setTimeout(pinLimpar,5000);} // limpeza automática em 5s
+function renderPin(){return QUIOSQUE_NUCLEO.renderPin();}
+function pinAdd(n){return QUIOSQUE_NUCLEO.pinAdd(n);}
+function pinBack(){return QUIOSQUE_NUCLEO.pinBack();}
+function pinLimpar(){return QUIOSQUE_NUCLEO.pinLimpar();}
+function agendarLimpeza(){return QUIOSQUE_NUCLEO.agendarLimpeza();}
 function funcPorPin(p){return get('funcionarios',[]).find(f=>f.pin===p);}
-function buscarFuncionario(){
-  if(PIN==='9999'){ // PIN 9999: força migração manual do aparelho para o Supabase
-    $('nome-func').textContent='Migrando dados do aparelho…';
-    migrarTudoSunmiParaSupabase(true).then(async m=>{$('nome-func').textContent=m||'Nada para migrar';toast(m||'Nada para migrar',6000);await carregarNuvem();atualizaStatus();});
-    agendarLimpeza(); return;
-  }
-  const f=funcPorPin(PIN);
-  if(!f){$('nome-func').innerHTML='<span style="color:var(--red)">PIN não encontrado</span>';agendarLimpeza();return;}
-  $('nome-func').textContent='';
-  mostrarHistoricoDia(f); agendarLimpeza();
-}
-function mostrarHistoricoDia(f){
-  const d=jornadaAtualISO(f.pin);
-  const bs=batidasJornada(f.pin,d);
-  const ultima=bs[bs.length-1];
-  $('hist-dia').innerHTML=`<section class="kiosk-day" aria-label="Marcações de hoje de ${esc(f.nome)}">
-    <div class="kiosk-day-head"><strong class="kiosk-day-name">${esc(f.nome)}</strong><span class="kiosk-day-date">${brOf(d)}</span></div>
-    <div class="kiosk-marks" role="list" aria-label="Horários registrados hoje">
-      ${bs.length?bs.map(b=>`<time class="kiosk-mark" role="listitem" datetime="${esc(b.data)}T${esc(b.hora)}">${esc(b.hora)}</time>`).join(''):'<span class="muted">Nenhuma marcação hoje</span>'}
-    </div>
-    <div class="kiosk-day-actions">
-      <button class="btn sm ghost" type="button" ${ultima?'':'disabled'} onclick="reimprimir('${ultima?ultima.nsr:''}')" aria-label="Imprimir o comprovante da última marcação">🖨️ Imprimir</button>
-      <button class="btn sm ghost" type="button" ${ultima?'':'disabled'} onclick="emailComprovante('${ultima?ultima.nsr:''}')" aria-label="Enviar por e-mail o comprovante da última marcação">✉️ E-mail</button>
-    </div>
-  </section>`;
-}
+function buscarFuncionario(){return QUIOSQUE_NUCLEO.buscarFuncionario();}
+function mostrarHistoricoDia(f){return QUIOSQUE_NUCLEO.mostrarHistoricoDia(f);}
 /* Etapa 2: aliases globais da jornada; carimbos civis e regras permanecem no domínio. */
 function instanteBatida(b){return NUCLEO_OPERACIONAL.instanteBatida(b);}
 function indiceJornadas(){return NUCLEO_OPERACIONAL.indiceJornadas();}
@@ -1653,16 +1622,7 @@ async function registrarPonto(){
     if(btnBater){btnBater.disabled=false;btnBater.removeAttribute('aria-busy');btnBater.textContent=btnBater.dataset.rotulo||'Registrar';}
   }
 }
-function confirmacaoRapida(f,b){
-  let o=$('ok-ponto');
-  if(!o){o=document.createElement('div');o.id='ok-ponto';o.setAttribute('role','alert');o.setAttribute('aria-live','assertive');document.body.appendChild(o);}
-  const h=+b.hora.slice(0,2),saud=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite',nome=String(f.nome||'').split(' ')[0];
-  const tk=/sa[ií]da/i.test(b.tipo||'')?(/interv/i.test(b.tipo)?'int':'out'):(/interv/i.test(b.tipo||'')?'int':'in');
-  o.innerHTML=`<div class="okp-card"><div class="okp-ico" aria-hidden="true">✓</div><div class="okp-saud">${saud}, ${esc(nome)}!</div>
-    <div class="okp-hora">${esc(b.hora)}</div><span class="okp-badge okp-${tk}">${esc(b.tipo)} registrada</span><div class="okp-tipo">NSR ${esc(b.nsr)} · ${esc(brOf(b.data))}</div></div>`;
-  o.classList.add('show'); clearTimeout(o._t);
-  o._t=setTimeout(()=>{o.classList.remove('show');pinLimpar();},2000);
-}
+function confirmacaoRapida(f,b){return QUIOSQUE_NUCLEO.confirmacaoRapida(f,b);}
 
 /* ============================== COMPROVANTE TÉRMICO ============================== */
 let SUNMI=null;
