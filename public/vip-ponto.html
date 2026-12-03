@@ -41,6 +41,7 @@ function garantirLib(grupo){
 <link rel="preload" as="script" href="/supabase-2.117.3.min.js"/>
 <link rel="preload" as="script" href="/operacional/boot/namespace-v20261110-etapa1.js"/>
 <link rel="preload" as="script" href="/operacional/core/formatos-v20261110-etapa1.js"/>
+<link rel="preload" as="script" href="/operacional/core/hora-oficial-v20261203.js"/>
 <link rel="preload" as="script" href="/operacional/boot/contexto-v20261110-etapa1.js"/>
 <link rel="preload" as="script" href="/operacional/boot/compatibilidade-v20261110-etapa1.js"/>
 <link rel="preload" as="script" href="/operacional/domain/escala-v20261110-etapa2.js"/>
@@ -1220,6 +1221,7 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
 <script src="/supabase-2.117.3.min.js"></script>
 <script src="/operacional/boot/namespace-v20261110-etapa1.js"></script>
 <script src="/operacional/core/formatos-v20261110-etapa1.js"></script>
+<script src="/operacional/core/hora-oficial-v20261203.js"></script>
 <script src="/operacional/boot/contexto-v20261110-etapa1.js"></script>
 <script src="/operacional/boot/compatibilidade-v20261110-etapa1.js"></script>
 <script src="/operacional/domain/escala-v20261110-etapa2.js"></script>
@@ -1437,23 +1439,19 @@ function feriadosNacionais(){
   .flatMap(([md,n])=>[{data:`${y}-${md}`,nome:n,tipo:'Nacional'},{data:`${y+1}-${md}`,nome:n,tipo:'Nacional'}]);
 }
 
-/* ============================== HORA OFICIAL (NTP) ============================== */
+/* ============================== HORA OFICIAL (SERVIDOR + RESERVAS) ============================== */
+const HORA_OFICIAL=PontoProOperacional.obter('core.horaOficial').criar({
+  fetch:(input,init)=>fetch(input,init),dateNow:()=>Date.now(),performanceNow:()=>performance.now(),
+  lerOffset:()=>get('ntpOffset',0)||0,salvarOffset:offset=>set('ntpOffset',offset),
+});
 let NTP_OK=false;
-function getHoraOficial(){return new Date(Date.now()+(get('ntpOffset',0)||0));}
+function getHoraOficial(){return HORA_OFICIAL.agora();}
 async function sincronizarNTP(){
-  // Sempre comparamos em UTC para não deslocar o fuso do aparelho
-  const urls=['https://worldtimeapi.org/api/timezone/America/Belem','https://timeapi.io/api/Time/current/zone?timeZone=Etc/UTC'];
-  for(const u of urls){
-    try{
-      const t0=Date.now(); const r=await fetch(u,{cache:'no-store'}); const j=await r.json();
-      // usa sempre um instante UTC absoluto (utc_datetime ou dateTime + Z)
-      const iso=j.utc_datetime||j.datetime||(j.dateTime?j.dateTime.replace(/Z?$/,'Z'):null)||`${j.date}T${j.time}Z`;
-      const sv=new Date(iso).getTime();
-      if(!isNaN(sv)){ set('ntpOffset',sv-(t0+(Date.now()-t0)/2)); NTP_OK=true; break; }
-    }catch(e){}
-  }
+  await HORA_OFICIAL.sincronizar();
+  NTP_OK=HORA_OFICIAL.confiavel();
   atualizaStatus();
   relogio();
+  return HORA_OFICIAL.estado();
 }
 let RELOGIO_ON=false;
 function relogio(){if(RELOGIO_ON)return;RELOGIO_ON=true;tick();}
@@ -1463,7 +1461,7 @@ function tick(){const d=getHoraOficial();
   if($('data-kiosk'))$('data-kiosk').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   setTimeout(tick,1000);}
 function atualizaStatus(){const el=$('status-ntp');if(!el)return;const p=CONTA?pendentes().length:0;
-  el.innerHTML=`<span class="sync-dot ${NTP_OK&&NUVEM_OK?'ok':''}" aria-hidden="true"></span><span>${NTP_OK?'Hora oficial':'Hora local'} · ${NUVEM_OK?'Sincronizado':'Offline — dados no aparelho'}${p?` · ${p} na fila`:''}</span>`;}
+  el.innerHTML=`<span class="sync-dot ${NTP_OK&&NUVEM_OK?'ok':''}" aria-hidden="true"></span><span>${HORA_OFICIAL.rotulo()} · ${NUVEM_OK?'Sincronizado':'Offline — dados no aparelho'}${p?` · ${p} na fila`:''}</span>`;}
 
 /* ============================== MÓDULO 1 — EMPREGADOR ============================== */
 const UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
@@ -1659,8 +1657,8 @@ async function registrarPonto(){
     if(Number.isFinite(decorridos)&&decorridos>=0&&decorridos<120000&&!(await confirmarMarcacaoRecente(ultima.hora))) return;
   }
   const b={pin:f.pin,nome:f.nome,cpf:f.cpf,data,jornada,hora:hhmm(agora),tipo:tps[bs.length],nsr:proximoNSR(),
-    fonte:NTP_OK?'SERVIDOR':'LOCAL',sync:NTP_OK,offset:get('ntpOffset',0),gerenciador:GERENCIADOR?GERENCIADOR.nome:'—',
-    criadoEm:new Date().toISOString()};
+    fonte:NTP_OK?'SERVIDOR':'LOCAL',fonteHora:HORA_OFICIAL.fonte(),horaSincronizadaEm:HORA_OFICIAL.sincronizadaEm(),sync:NTP_OK,offset:get('ntpOffset',0),gerenciador:GERENCIADOR?GERENCIADOR.nome:'—',
+    criadoEm:agora.toISOString()};
   const all=get('batidas',[]); all.push(b); set('batidas',all); // 1º salva no aparelho
   confirmacaoRapida(f,b);                                        // overlay 2s e volta à tela limpa
   imprimirComprovante(b);                                        // imprime 58mm imediato
@@ -2550,7 +2548,7 @@ function registrarBatidaManual({pin,data,hora,tipo,motivo,autorizadoPor,simular=
   if(simular)return '';                                        // checagem sem gravar: usada quando vários dias são tratados juntos
   const nsrM=proximoNSR();
   all.push({pin,nome:f.nome,cpf:f.cpf,data,hora,tipo,jornada:jornadaInicial|| (madrugada?jornada:undefined),jornadaManual:!!jornadaInicial||madrugada,tipoManual:jornadaInicial||madrugada?tipo:undefined,nsr:nsrM,fonte:'MANUAL',sync:false,offset:get('ntpOffset',0),
-    autorizadoPor,gerenciador:GERENCIADOR.nome,movimento:`Inserida manualmente - Autorizado por: ${autorizadoPor} - Motivo: ${motivo} - Por: ${GERENCIADOR.nome}`,criadoEm:new Date().toISOString()});
+    autorizadoPor,gerenciador:GERENCIADOR.nome,movimento:`Inserida manualmente - Autorizado por: ${autorizadoPor} - Motivo: ${motivo} - Por: ${GERENCIADOR.nome}`,fonteHora:HORA_OFICIAL.fonte(),horaSincronizadaEm:HORA_OFICIAL.sincronizadaEm(),criadoEm:getHoraOficial().toISOString()});
   set('batidas',all); filaPonto(nsrM); reordenarJornada(pin,jornada); log(`${brOf(data)} ${hora} * Marcação Manual - Motivo: ${motivo} - Autorizado por: ${autorizadoPor}`);
   window.__batFilt={pin,data:jornada,ini:$('gb-ini')?.value||jornada,fim:$('gb-fim')?.value||data};return '';
 }

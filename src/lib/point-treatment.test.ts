@@ -103,6 +103,7 @@ function loteEsquecimento(dias:{pin:string;data:string}[],punches:Record<string,
   addDias:(d:string,n:number)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10),
   brOf:(d:string)=>d,proximoNSR:()=>String((data['batidas'] as unknown[]).length+1),
   filaPonto:()=>{},reordenarJornada:()=>{},log:()=>{},GERENCIADOR:{nome:'Gestor'},
+  HORA_OFICIAL:{fonte:()=> 'SERVIDOR_APP',sincronizadaEm:()=> '2026-10-02T12:00:00.000Z'},getHoraOficial:()=>new Date('2026-10-02T12:00:00.000Z'),
   TRAT_SELECAO:new Set(),TRAT_VISAO:'pendentes',fecharModal:()=>{},subBatidas:()=>{},toast:()=>{},
   $:((id:string)=>nodes[id]??={value:'',checked:false,textContent:'',files:[]}) as unknown as (id:string)=>unknown};
  return {ctx,data,nodes};

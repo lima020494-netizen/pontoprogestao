@@ -1,5 +1,10 @@
 # Roadmap
 
+## Hora oficial do Quiosque — prévia, sem publicar
+- [x] Usar o servidor do app como fonte principal de UTC; WorldTimeAPI/TimeAPI somente como reservas.
+- [x] Ancorar a hora em relógio monotônico para que mudanças no relógio do aparelho não alterem as batidas; gravar fonte e instante oficial em cada registro novo, preservando NSR, cálculos e histórico.
+- [x] 367 testes aprovados e build OK. Prévia confirmou endpoint sem cache, “Hora do servidor”, nenhuma chamada às reservas quando o servidor responde e batida fictícia NSR 000000001 com `fonteHora=SERVIDOR_APP`; salto simulado de seis horas no Android não mudou o instante. Login/sincronização reais e aparelho físico não testados; nada publicado.
+
 ## Quiosque Leve — prévia, sem publicar
 - [x] Carregar no modo Quiosque apenas PIN, batida, comprovante, dados/fila e a leitura mínima de jornada; Gestor, relatórios, editor de escalas, portal e exportadores ficam fora do boot e do precache.
 - [x] Desligar animações/efeitos e observadores gráficos do Quiosque, mantendo relógio, reconexão, envio imediato e retentativa da fila em 120 segundos.

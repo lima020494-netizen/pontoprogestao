@@ -45,7 +45,7 @@ test('stage 8: cleanup removes only obsolete inline handlers and preserves the a
 
 test('stage 8: fiscal punch and receipt engines remain byte-for-byte unchanged',()=>{
   const digest=(start:string,end:string)=>createHash('sha256').update(html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)+start.length))).digest('hex');
-  assert.equal(digest('async function registrarPonto(){','function confirmacaoRapida(f,b){'),'cf200bc8a1abd45822255204cd7aaa5a383de396fb7b195ddf9fbf1813dc7da6');
+  assert.equal(digest('async function registrarPonto(){','function confirmacaoRapida(f,b){'),'505f16ca03e0f55492effd2ae63871052837a193a8155f15708d64f74e9c5a98');
   assert.equal(digest('/* ============================== COMPROVANTE TÉRMICO','/* ============================== PIN GESTOR / PORTAL'),'2dcdfdef74851fc8eb966f04cce52031c55002b88da6c0f7e3c7a23fe2bc0454');
   assert.equal((html.match(/async function registrarPonto\(\)\{/g)||[]).length,1);
   assert.equal((html.match(/function proximoNSR\(/g)||[]).length,1);
@@ -53,7 +53,7 @@ test('stage 8: fiscal punch and receipt engines remain byte-for-byte unchanged',
 
 test('stage 8: offline cache advances atomically without caching APIs, auth or company data',()=>{
   const sw=readFileSync('public/ponto-offline-sw.js','utf8');
-  assert.match(sw,/ponto-static-20261203-quiosque-leve-v1/);
+  assert.match(sw,/ponto-static-20261203-hora-servidor-v1/);
   assert.ok(sw.includes("'/operacional/features/quiosque/quiosque-v20261203.js'"));
   assert.ok(sw.includes("'/operacional/features/portal/portal-colaborador-v20261203.js'"));
   const assets=sw.slice(sw.indexOf('const ASSETS'),sw.indexOf('self.addEventListener'));

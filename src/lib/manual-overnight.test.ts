@@ -4,7 +4,7 @@ import { createDomainContext, operationalSlice } from './operational-domain-harn
 import vm from 'node:vm';
 function manual(itens:any[], initial:any[]=[]){
  const rows:any[]=[...initial],logs:string[]=[],fila:string[]=[];
- const ctx=createDomainContext({TIPOS:['Entrada','Saída Intervalo','Entrada Intervalo','Saída'],get:(k:string,d:any)=>k==='batidas'?rows:d,set:(_:string,v:any[])=>{rows.splice(0,rows.length,...v)},funcPorPin:()=>({nome:'Teste',cpf:'000'}),proximoNSR:()=>String(rows.length+1),filaPonto:(n:string)=>fila.push(n),log:(s:string)=>logs.push(s),GERENCIADOR:{nome:'Gestor'},$:()=>null,window:{}});
+ const ctx=createDomainContext({TIPOS:['Entrada','Saída Intervalo','Entrada Intervalo','Saída'],get:(k:string,d:any)=>k==='batidas'?rows:d,set:(_:string,v:any[])=>{rows.splice(0,rows.length,...v)},funcPorPin:()=>({nome:'Teste',cpf:'000'}),proximoNSR:()=>String(rows.length+1),filaPonto:(n:string)=>fila.push(n),log:(s:string)=>logs.push(s),GERENCIADOR:{nome:'Gestor'},HORA_OFICIAL:{fonte:()=> 'SERVIDOR_APP',sincronizadaEm:()=> '2026-11-20T12:00:00.000Z'},getHoraOficial:()=>new Date('2026-11-20T12:00:00.000Z'),$:()=>null,window:{}});
  vm.runInContext(operationalSlice('function reordenarJornada','/* Documentos da Etapa 4')+operationalSlice('function registrarBatidaManual','function lancarOcorrencia'),ctx);
  const erro=ctx.registrarVariasBatidas({pin:'1',data:'2026-11-20',itens,motivo:'Esquecimento',autorizadoPor:'Gestor'});
  return {rows,logs,fila,erro,ctx};

@@ -12,6 +12,7 @@ const essential = [
   'supabase-2.117.3.min.js',
   'operacional/boot/namespace-v20261110-etapa1.js',
   'operacional/core/formatos-v20261110-etapa1.js',
+  'operacional/core/hora-oficial-v20261203.js',
   'operacional/boot/contexto-v20261110-etapa1.js',
   'operacional/boot/compatibilidade-v20261110-etapa1.js',
   'operacional/domain/escala-v20261110-etapa2.js',
