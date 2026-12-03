@@ -1,5 +1,9 @@
 # Roadmap
 
+## Completar perfil — prévia, sem publicar
+- [x] Incluir responsável no formulário existente de Empresa & Parâmetros, salvar pelo mesmo fluxo e atualizar as pendências do avatar; preservar motor fiscal e sincronização.
+- [x] Atualizar cache offline; 344 testes aprovados e build OK. Clique, salvamento, releitura e desaparecimento do aviso conferidos em 400/1280px com dados fictícios isolados; conta real não verificada porque não há sessão autorizada disponível.
+
 ## Organização mobile — revisão geral (prévia, sem publicar)
 - [x] Corrigir tabelas analíticas e fichas com identificação dos valores e grade compacta.
 - [x] Reduzir espaços de filtros, indicadores, cadastros, escalas e tratamento; preservar documentos e motor fiscal.

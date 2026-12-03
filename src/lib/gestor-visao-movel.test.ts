@@ -58,3 +58,12 @@ test("Equipe Hoje marca Intervalo quando a última batida é saída para interva
   const api = carregar().criar({ ...S, batidasDia: (p: string) => (p === "1" ? [{ tipo: "Entrada", hora: "08:00" }, { tipo: "Saída Intervalo", hora: "12:00" }] : []) });
   assert.equal(api.statusAoVivo(fs[0], "2026-11-25").t, "Intervalo");
 });
+
+test("perfil incompleto aponta para empresa e deixa de ser pendência após informar responsável", () => {
+  const empresa = { responsavel: "  ", logo: "logo-teste" };
+  const api = carregar().criar({ ...S, get: () => empresa });
+  assert.equal(api.notificacoes({}).length, 1);
+  assert.equal(api.notificacoes({})[0][3], "emp");
+  empresa.responsavel = "Henrique Lima";
+  assert.equal(api.notificacoes({})[0][3], undefined);
+});

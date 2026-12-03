@@ -1467,6 +1467,7 @@ function telaEmpregador(alvo){
       <div><label>CEI / CAEPF / CNO (caso exista — exigido MTE)</label><input id="e-cei" value="${esc(e.cei||'')}"/></div>
       <div><label>Razão Social *</label><input id="e-razao" value="${esc(e.razao||'')}"/></div>
       <div><label>Nome Fantasia *</label><input id="e-fantasia" value="${esc(e.fantasia||'')}"/></div>
+      <div><label for="e-responsavel">Responsável pela empresa</label><input id="e-responsavel" autocomplete="name" value="${esc(e.responsavel||'')}"/></div>
       <div><label>E-mail do empregador *</label><input id="e-mail" type="email" value="${esc(e.email||'')}"/></div>
       <div><label>Logradouro *</label><input id="e-log" value="${esc(e.logradouro||'')}"/></div>
       <div><label>Número *</label><input id="e-num" value="${esc(e.numero||'')}"/></div>
@@ -1512,7 +1513,7 @@ let LOGO_TMP=null;
 function lerLogo(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{LOGO_TMP=r.result;$('e-logo-prev').src=r.result;};r.readAsDataURL(f);}
 function salvarEmpregador(){
   const v=id=>$(id).value.trim();
-  const o={tipo:v('e-tipo'),doc:v('e-doc'),cei:v('e-cei'),razao:v('e-razao'),fantasia:v('e-fantasia'),email:v('e-mail'),
+  const o={tipo:v('e-tipo'),doc:v('e-doc'),cei:v('e-cei'),razao:v('e-razao'),fantasia:v('e-fantasia'),responsavel:v('e-responsavel'),email:v('e-mail'),
     logradouro:v('e-log'),numero:v('e-num'),bairro:v('e-bairro'),cidade:v('e-cidade'),uf:v('e-uf'),cep:v('e-cep'),
     complemento:v('e-compl'),atividade:v('e-ativ'),dsr:v('e-dsr'),hEntrada:v('e-h1'),hSaiInt:v('e-h2'),hEntInt:v('e-h3'),hSaida:v('e-h4'),hSabEntrada:v('e-sab-entrada'),hSabSaida:v('e-sab-saida'),
     fatorBancoDomFeriado:Number(v('e-fator-banco'))===1?1:2,empresaCidada:v('e-cidada')==='sim',
@@ -1525,7 +1526,7 @@ function salvarEmpregador(){
   set('empregador',o); log('Empregador salvo/atualizado');
   $('e-msg').innerHTML='<div class="alert ok">Empregador salvo.</div>';
   if($('tela-gestor').classList.contains('hidden')) setTimeout(telaHome,700);
-  else { $('logo-empresa').src=logoEmpresa(); $('home-fantasia').textContent=o.fantasia||o.razao||''; }
+  else { $('logo-empresa').src=logoEmpresa(); $('home-fantasia').textContent=o.fantasia||o.razao||''; atualizarAvatarGestor(); }
 }
 const gerVisiveis=()=>get('gerenciadores',[]).map((g,i)=>({g,i})).filter(x=>!x.g.is_hidden);
 const maxGerAut=()=>Math.min(4,maxGerAtual());

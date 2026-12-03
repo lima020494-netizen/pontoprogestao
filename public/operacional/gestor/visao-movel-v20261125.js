@@ -71,7 +71,7 @@ function criar(S){
     if(o.pendentes)n.push(['📶','Batidas aguardando envio',`${o.pendentes} marcação(ões) serão enviadas quando houver conexão.`]);
     if(o.alertas)n.push(['⚠️','Pontos para tratar',`${o.alertas} ocorrência(s) hoje no Tratamento de Ponto.`,'bat']);
     if(!e.logo)n.push(['🏢','Coloque o logo da empresa','Ele aparece nos comprovantes e na folha.','emp']);
-    if(!e.responsavel)n.push(['👤','Complete o perfil','Informe o responsável pela empresa.','emp']);
+    if(!String(e.responsavel||'').trim())n.push(['👤','Complete o perfil','Informe o responsável pela empresa.','emp']);
     if(!n.length)n.push(['✅','Tudo em dia','Nenhuma pendência no momento.']);
     return n;
   }
