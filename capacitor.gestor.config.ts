@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Ponto Pro Gestor',
   webDir: 'capacitor-shell',
   server: {
-    url: 'https://vippontopro.app/',
+    url: 'https://vippontopro.app/gestor',
     cleartext: false,
   },
 };

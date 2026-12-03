@@ -1,5 +1,10 @@
 # Roadmap
 
+## Entrada direta no login nos APKs ✅ (prévia, sem publicar)
+- [x] Corrigir a variante Gestor para abrir `https://vippontopro.app/gestor`, sem passar pela vitrine da raiz; Quiosque permanece em `/quiosque` e o alias legado continua sendo uma cópia do Quiosque.
+- [x] Corrigir também o atalho/link PWA do Gestor para `/gestor`, sem conta ou credenciais; raiz e `/conheca` continuam sendo a vitrine. Cache offline avançado para `ponto-static-20261203-entrada-login-apks-v1`.
+- [x] 342 testes em 51 arquivos e build OK; prévia em 400×710 confirmou login visível nos dois destinos e Conheça somente na raiz, sem erros. Geração/instalação dos APKs e aparelho físico não executados aqui; versões já instaladas exigem nova compilação e reinstalação.
+
 ## Ícones dos APKs — Quiosque azul e Gestor dourado multitonado ✅ (prévia, sem publicar)
 - [x] `public/icon-quiosque.png` com o Azul Oficial (gradiente marinho → ciano) e `public/icon-gestor.png` com o dourado multitonado (bronze profundo → âmbar → ouro radiante), ambos 512×512 com o desenho centralizado na zona segura de ~66% do ícone adaptativo Android.
 - [x] Cache offline avançado para `ponto-static-20261203-icones-apk-v1` no service worker e nas seis suítes que fixam a versão, para os aparelhos buscarem os arquivos novos sem alterar os nomes usados pela automação e pela central.

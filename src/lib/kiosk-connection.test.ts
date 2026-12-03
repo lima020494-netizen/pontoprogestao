@@ -9,6 +9,6 @@ test('kiosk link shares only the public route, never the current account or supp
   assert.equal(runInNewContext(source+';linkQuiosque()', {URL,location:{origin:'https://vippontopro.app',search:'?suporte=1'},CONTA:'private@example.com'}),'https://vippontopro.app/quiosque');
 });
 
-test('manager link uses the root without account identifiers or credentials',()=>{
-  assert.equal(runInNewContext(source+';linkGestor()', {URL,location:{origin:'https://vippontopro.app',search:'?suporte=1'},CONTA:'private@example.com'}),'https://vippontopro.app/');
+test('manager link opens the operational login without account identifiers or credentials',()=>{
+  assert.equal(runInNewContext(source+';linkGestor()', {URL,location:{origin:'https://vippontopro.app',search:'?suporte=1'},CONTA:'private@example.com'}),'https://vippontopro.app/gestor');
 });

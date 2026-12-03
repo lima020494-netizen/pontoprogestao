@@ -1835,7 +1835,7 @@ function contextoSuporteGestor(){const e=get('empregador',{})||{},g=GERENCIADOR|
 function abrirQuiosque(){fecharGestor();(window.top||window).location.href='/quiosque';}
 // Public connection URL only; the second device uses its own company session.
 function linkQuiosque(){return new URL('/quiosque',location.origin).href;}
-function linkGestor(){return new URL('/',location.origin).href;}
+function linkGestor(){return new URL('/gestor',location.origin).href;}
 async function copiarLinkAplicativo(link,campoId,nome){
   try{await navigator.clipboard.writeText(link);toast(`Link ${nome} copiado.`,2000);}
   catch(e){const campo=$(campoId);if(campo){campo.focus();campo.select();}toast(`Selecione e copie o link ${nome}.`,3000);}

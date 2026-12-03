@@ -11,7 +11,7 @@ test('Android separa Quiosque e Gestor com IDs e destinos HTTPS corretos', () =>
   assert.equal(kioskConfig.server?.url, 'https://vippontopro.app/quiosque');
   assert.equal(gestorConfig.appId, 'com.pontoprogestao.gestor');
   assert.equal(gestorConfig.appName, 'Ponto Pro Gestor');
-  assert.equal(gestorConfig.server?.url, 'https://vippontopro.app/');
+  assert.equal(gestorConfig.server?.url, 'https://vippontopro.app/gestor');
   assert.equal(gestorConfig.server?.cleartext, false);
 });
 
