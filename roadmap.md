@@ -1,5 +1,10 @@
 # Roadmap
 
+## Ícones dos APKs — Quiosque azul e Gestor dourado multitonado ✅ (prévia, sem publicar)
+- [x] `public/icon-quiosque.png` com o Azul Oficial (gradiente marinho → ciano) e `public/icon-gestor.png` com o dourado multitonado (bronze profundo → âmbar → ouro radiante), ambos 512×512 com o desenho centralizado na zona segura de ~66% do ícone adaptativo Android.
+- [x] Cache offline avançado para `ponto-static-20261203-icones-apk-v1` no service worker e nas seis suítes que fixam a versão, para os aparelhos buscarem os arquivos novos sem alterar os nomes usados pela automação e pela central.
+- [x] 342 testes em 51 arquivos e build OK; a prévia serve os dois PNGs com 200 e 512×512. A automação continua aplicando cada arquivo aos cinco mipmaps de cada APK; compilação Android, release e aparelhos não executados aqui, sem dados reais alterados.
+
 ## Modularização — Etapa 8: limpeza final do shell ✅ (prévia, sem publicar)
 - [x] Remover oito rotinas legadas órfãs (61 linhas), preservar todos os delegados ativos e manter `inicioSemana` configurável; motor fiscal, jornada/banco, Quiosque e dados/offline não foram editados.
 - [x] Cache `ponto-static-20261203-shell-etapa8-v1`; 342 testes em 51 arquivos e build OK, com hashes SHA-256 inalterados para batida e comprovante.
