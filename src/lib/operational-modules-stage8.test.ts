@@ -53,7 +53,7 @@ test('stage 8: fiscal punch and receipt engines remain byte-for-byte unchanged',
 
 test('stage 8: offline cache advances atomically without caching APIs, auth or company data',()=>{
   const sw=readFileSync('public/ponto-offline-sw.js','utf8');
-  assert.match(sw,/ponto-static-20261203-notificacoes-v1/);
+  assert.match(sw,/ponto-static-20261203-notificacoes-v2/);
   assert.ok(sw.includes("'/operacional/features/quiosque/quiosque-v20261203.js'"));
   assert.ok(sw.includes("'/operacional/features/portal/portal-colaborador-v20261203.js'"));
   const assets=sw.slice(sw.indexOf('const ASSETS'),sw.indexOf('self.addEventListener'));

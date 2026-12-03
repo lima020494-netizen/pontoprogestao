@@ -70,7 +70,7 @@ function criar(S){
     const n=[];
     const aviso=(l,tipo,icone,titulo,detalhe,minutos=0)=>n.push([icone,`${l.f.nome||'Colaborador'} ${titulo}`,`${S.brOf(l.data)} · ${detalhe}`,'__notificacao',l.f.pin,l.data,tipo,minutos]);
     for(const l of o.linhas||[]){
-      if((l.f.status||'Ativo')==='Desligado')continue;
+      if(l.data!==o.hoje||(l.f.status||'Ativo')==='Desligado')continue;
       const bs=l.bs||[],entrada=bs.find(b=>b.tipo==='Entrada'),ultima=bs[bs.length-1];
       const encerrada=bs.some(b=>b.tipo==='Saída')||l.status==='concluido';
       const atraso=entrada?Math.max(0,(S.atrasoDia?.(l.f.pin,l.data,bs,l.previsto)||0)-10):0;

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Notificações exclusivamente do dia atual — prévia
+- [x] Filtrar avisos e contagem da fila pelo dia atual da empresa, sem alterar a associação fiscal de jornadas noturnas; avisos não seguem filtros de relatórios.
+- [x] 354 testes aprovados; celular com dados fictícios confirmou aviso exclusivo de 03/12 e remoção ao virar para 04/12, mantendo oito batidas intactas e sem erros. Cache atualizado; sessão real continua indisponível, sem publicar.
+
 ## Central de notificações — prévia, sem publicar
 - [x] Substituir lembretes de cadastro por avisos nominais de atraso, intervalo e hora extra, com acesso ao colaborador/data no Tratamento; empresa segue na gaveta, ações de conta mantidas.
 - [x] 351 testes aprovados; prévia em 400/1280px confirmou os quatro tipos de aviso, busca/data do colaborador no Tratamento e atualização de extra em curso para concluída, sem erros. Cálculos compartilhados e motor fiscal preservados; cache atualizado e build OK. Verificação com dados fictícios isolados; conta real permanece sem sessão autorizada disponível.

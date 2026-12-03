@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { createDomainContext } from "./operational-domain-harness";
 
 function fixture(hours: string[], options: Record<string, unknown> = {}) {
@@ -16,7 +18,7 @@ function fixture(hours: string[], options: Record<string, unknown> = {}) {
     ocorrenciasIntervalo: ctx.RELATORIOS_NUCLEO.ocorrenciasIntervalo,
   });
   const line = { f, data, bs: ctx.batidasDia(f.pin, data), previsto: 480, inicio: "08:00", status: "concluido", extraMin: 0 };
-  return { api, ctx, f, bs, line, notices: (overrides = {}) => api.notificacoes({ linhas: [{ ...line, ...overrides }] }) };
+  return { api, ctx, f, bs, line, notices: (overrides = {}) => api.notificacoes({ hoje: data, linhas: [{ ...line, ...overrides }] }) };
 }
 
 test("atraso de 16:37 para início 16:00 informa 27 minutos após tolerância de 10", () => {
@@ -28,7 +30,7 @@ test("atraso de 16:37 para início 16:00 informa 27 minutos após tolerância de
       ...h.ctx.NUCLEO_OPERACIONAL, get: () => store,
     }).atrasoDia(h.f.pin, h.line.data, h.bs, 480),
   });
-  const late = api.notificacoes({ linhas: [h.line] }).find((n: unknown[]) => n[6] === "atraso");
+  const late = api.notificacoes({ hoje: "2026-12-03", linhas: [h.line] }).find((n: unknown[]) => n[6] === "atraso");
   assert.equal(late?.[7], 27);
   assert.equal(late?.[4], "1100");
   assert.equal(late?.[5], "2026-12-03");
@@ -66,4 +68,42 @@ test("sem entrada após tolerância mantém o aviso como entrada pendente e folg
   const h = fixture([]);
   assert.equal(h.notices({ status: "ausente" }).find((n: unknown[]) => n[6] === "entrada_pendente")?.[4], "1100");
   assert.equal(h.notices({ status: "descanso", previsto: 0 }).filter((n: unknown[]) => n[6] === "entrada_pendente").length, 0);
+});
+
+test("central de 03/12 mostra só avisos de 03/12, nunca de 02/12 ou 04/12", () => {
+  const h = fixture([]);
+  const linhas = ["2026-12-02", "2026-12-03", "2026-12-04"].map(data => ({ ...h.line, data, status: "ausente" }));
+  const avisos = h.api.notificacoes({ hoje: "2026-12-03", linhas }).filter((n: unknown[]) => n[3] === "__notificacao");
+  assert.equal(avisos.length, 1);
+  assert.equal(avisos[0]?.[5], "2026-12-03");
+});
+
+test("ao virar para 04/12 o aviso de 03/12 sai da central sem modificar a jornada", () => {
+  const h = fixture(["08:00", "12:00", "14:00", "19:00"]);
+  const antes = JSON.stringify(h.line);
+  assert.equal(h.api.notificacoes({ hoje: "2026-12-03", linhas: [h.line] }).filter((n: unknown[]) => n[3] === "__notificacao").length, 1);
+  assert.equal(h.api.notificacoes({ hoje: "2026-12-04", linhas: [h.line] }).filter((n: unknown[]) => n[3] === "__notificacao").length, 0);
+  assert.equal(JSON.stringify(h.line), antes);
+});
+
+test("contagem de batidas aguardando envio considera somente a jornada do dia atual", () => {
+  const html = readFileSync("public/vip-ponto.html", "utf8");
+  const start = html.indexOf("function contextoAvatarGestor(){");
+  const end = html.indexOf("function atualizarAvatarGestor()", start);
+  assert.ok(start > 0 && end > start);
+  const batidas = [
+    { nsr: "1", data: "2026-12-03", jornada: "2026-12-03" },
+    { nsr: "2", data: "2026-12-03", jornada: "2026-12-02" },
+    { nsr: "3", data: "2026-12-04", jornada: "2026-12-04" },
+  ];
+  const ctx = runInNewContext(html.slice(start, end) + "\ncontextoAvatarGestor();", {
+    GERENCIADOR: {}, LIC: null, CONTA: "conta-teste", nomeGestorPainel: () => "Gestor teste",
+    getHoraOficial: () => new Date("2026-12-03T12:00:00Z"), isoOf: () => "2026-12-03",
+    pendentes: () => ["1", "2", "3"], get: () => batidas,
+    jornadaDe: (b: { jornada: string }) => b.jornada, maxFuncAtual: () => 10,
+    NUCLEO_OPERACIONAL: { calcularPainelDia: () => ({ linhas: [] }) },
+  });
+  assert.equal(ctx.hoje, "2026-12-03");
+  assert.equal(ctx.pendentes, 1);
+  assert.equal(batidas[1]?.jornada, "2026-12-02");
 });
