@@ -1,5 +1,5 @@
 /* Static files only. Never cache API/auth/company responses. */
-const CACHE = 'ponto-static-20261203-vinculo-v1';
+const CACHE = 'ponto-static-20261203-olho-v1';
 const SHELL = '/vip-ponto.html';
 const KIOSK_ASSETS = [SHELL, '/supabase-2.117.3.min.js',
   '/operacional/boot/namespace-v20261110-etapa1.js', '/operacional/core/formatos-v20261110-etapa1.js',
