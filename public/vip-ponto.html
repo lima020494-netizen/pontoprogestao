@@ -1991,24 +1991,6 @@ function abrirFichaIntervalos(pin){
  abrirModal(`<div class="rel-one"><div class="row"><h3>Ficha 1-on-1 — Intervalos</h3><button class="btn ghost sm right" onclick="fecharModal()" aria-label="Fechar ficha">✕</button></div>${cabecalhoDocumentoHTML('Intervalos / Art. 71 CLT',m.subtitulo)}<div class="rel-ident"><strong>${esc(c.f.nome)}</strong><span>${esc(c.consolidado.setor)} · ${esc(c.consolidado.cargo)}</span></div>${relKpis([['tone-red','Ocorrências',c.intervalos.length,'No período'],['tone-orange','Tempo suprimido',toHHMM(c.intervalos.reduce((n,o)=>n+o.suprimido,0)),'Art. 71 CLT'],['tone-blue','Intervalo previsto','01:00','Jornadas acima de 6h']])}${m.blocos.map(bl=>`<h4 style="margin:14px 0 6px;color:#03446C">${esc(bl.titulo)} <span class="badge">${bl.body.length}</span></h4><div class="control-table-wrap"><table class="control-table"><thead><tr>${bl.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${bl.body.map(row=>`<tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${bl.head.length}">${relVazio(bl.vazio)}</td></tr>`}</tbody></table></div>`).join('')}<label for="rel-ficha-notas">Anotações do alinhamento</label><textarea id="rel-ficha-notas" rows="5"></textarea><div class="rel-signatures"><span>Assinatura do colaborador</span><span>Assinatura do gestor</span></div><button id="rel-ficha-pdf" class="btn" onclick="baixarFichaIntervalos('${esc(pin)}')">Baixar Ficha em PDF</button></div>`);
 }
 async function baixarFichaIntervalos(pin){const b=$('rel-ficha-pdf');if(b?.disabled)return;b.disabled=true;try{await RELATORIOS_NUCLEO.pdfFichaIntervalos({dados:REL_DADOS,pin,anotacoes:$('rel-ficha-notas')?.value||''});toast('Ficha gerada em PDF.',2500);}catch(e){toast(e.message||'Não foi possível gerar a ficha.',4000);}finally{b.disabled=false;}}
-function painelSparkline(c){
- const d=PAINEL_EXECUTIVO.caminhoSuavePainel(c.serie,300,72);
- return `<svg class="status-spark" viewBox="0 0 300 72" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" d="${d} L 300 72 L 0 72 Z"/><path class="spark-line" d="${d}"/></svg>`;
-}
-function painelDelta(c){
- const v=c.variacao;if(v===null)return '<span class="status-delta" title="Sem base de comparação no período anterior">—</span>';
- const bom=c.id==='faltas'?v<0:v>0,classe=v===0?'':bom?'good':'bad',seta=v>0?'↗':v<0?'↘':'—';
- return `<span class="status-delta ${classe}" title="Variação sobre o período anterior equivalente">${seta} ${v>0?'+':''}${v}%</span>`;
-}
-function painelEvolucaoSVG(pontos){
- if(!pontos.length)return relVazio('Nenhuma jornada apurada para desenhar a evolução.');
- const campos=[['presenca','Presença'],['pontualidade','Pontualidade'],['extras','Horas extras']];
- const grade=[0,25,50,75,100].map(v=>{const y=260-v*2.4;return `<line class="grid" x1="50" y1="${y}" x2="930" y2="${y}"/><text class="axis-label" x="4" y="${y+4}">${v}%</text>`;}).join('');
- const curvas=campos.map(([campo])=>`<path class="series series-${campo}" d="${PAINEL_EXECUTIVO.caminhoSuavePainel(pontos.map(p=>p[campo]),880,240,100)}"/>`).join('');
- const passo=Math.max(1,Math.ceil(pontos.length/6));
- const rotulos=pontos.map((p,i)=>{if(i!==0&&i!==pontos.length-1&&i%passo)return '';const x=pontos.length===1?490:50+i*880/(pontos.length-1);return `<text class="axis-label" text-anchor="middle" x="${x}" y="296">${esc(p.rotulo)}</text>`;}).join('');
- return `<svg class="evolution-chart" viewBox="0 0 960 310" role="img" aria-label="Evolução de presença, pontualidade e jornadas com horas extras no período">${grade}<g transform="translate(50 20)">${curvas}</g>${rotulos}</svg>`;
-}
 function acompanhamentoDiaHTML(agora){
  const dia=NUCLEO_OPERACIONAL.calcularPainelDia(agora),c=dia.contadores,filtradas=NUCLEO_OPERACIONAL.filtrarPainelDia(dia,PAINEL_DIA_FILTRO);
  const pg=NUCLEO_OPERACIONAL.acompanharPainelDia({linhas:filtradas},{busca:PAINEL_BUSCA,status:'todos',pagina:PAINEL_PAGINA,limite:PAINEL_LIMITE});PAINEL_PAGINA=pg.pagina;
@@ -2361,13 +2343,6 @@ function addFeriado(){
 }
 function delFeriado(d,n){if(!confirm('Excluir o feriado '+n+' ('+brOf(d)+')?\n\nEle deixará de ser considerado como folga remunerada no calendário e nos cálculos.\n\nEsta ação não pode ser desfeita.'))return;const fs=get('feriados',[]).filter(f=>!(f.data===d&&f.nome===n));set('feriados',fs);log(`Feriado excluído ${brOf(d)} - ${n}`);subFeriados();}
 /* B) Gestão diária de batidas — ajustes e ocorrências consolidados por dia */
-function statusGestaoDia(linha,ocorrencia){
-  if(ocorrencia&&regraOcorrencia(ocorrencia.tipo).afastado)return ['Afastado','atestado'];
-  if(ocorrencia&&String(ocorrencia.tipo||'').toLowerCase().includes('atestado')) return ['Atestado','atestado'];
-  if(linha.previsto===0) return ['DSR/Folga','folga'];
-  if(linha.trabalhado>=linha.previsto&&linha.previsto>0) return ['Trabalhado','trabalhado'];
-  return ['Incompleto','incompleto'];
-}
 let TRAT_VISAO='pendentes',TRAT_FILTRO='',TRAT_PAGINA=1,TRAT_SELECAO=new Set(),TRAT_LINHAS=[],TRAT_CARGA=0;
 const TRAT_LOTE=20;
 function subBatidas(){
@@ -2674,13 +2649,6 @@ function atualizarMatrizTurno(pin,dia){
  const fs=get('funcionarios',[]).filter(x=>x.status!=='Desligado'),minCob=Math.max(1,Math.ceil(fs.length/2));document.querySelectorAll('[data-cob-dia]').forEach(td=>{const d=td.dataset.cobDia,n=fs.filter(x=>previstoDia(x,d)>0&&!ocorrenciaDia(x.pin,d)).length;td.className=n<minCob?'baixo':'ok';td.textContent=`${n} ${n<minCob?'!':'✓'}`;});
 }
 function setMinimoCobertura(setor,turno,v){const emp={...(get('empregador',{})||{})},m={...(emp.coberturaMinima||{})};m[setor]={...(m[setor]||{}),[turno]:Math.max(0,Math.min(99,parseInt(v,10)||0))};emp.coberturaMinima=m;set('empregador',emp);log('Cobertura mínima: '+setor+' '+turno+' = '+m[setor][turno]);subEscala();}
-function heatmapCobertura(fs,dias){
- const linhas=MATRIZ_ESCALA.cobertura(fs,dias);if(!linhas.length)return '';
- const nome={M:'Manhã',T:'Tarde',N:'Noite'},faltas=linhas.reduce((n,l)=>n+l.dias.filter(c=>c.status==='falta').length,0);
- return `<section class="heat-card" aria-label="Mapa de cobertura"><div class="row"><h4 style="margin:0">Mapa de cobertura por setor</h4><span class="heat-resumo ${faltas?'falta':'ok'}">${faltas?faltas+' turno(s) abaixo do mínimo':'Cobertura mínima atendida'}</span></div>
- <p class="muted" style="margin:4px 0 8px">Defina o mínimo de pessoas por turno em cada setor. Verde = atende; vermelho = abaixo do mínimo; cinza = sem mínimo.</p>
- <div class="tbl-wrap matrix-wrap" tabindex="0"><table class="matrix-table heat-table"><thead><tr><th class="matrix-name">Setor · turno</th><th>Mín.</th>${dias.map(d=>`<th>${DIAS[dow(d)].slice(0,3)}<br>${brOf(d).slice(0,5)}</th>`).join('')}</tr></thead><tbody>${linhas.map(l=>`<tr><td class="matrix-name"><strong>${esc(l.setor)}</strong><small>${l.turno} ${nome[l.turno]}</small></td><td><input class="heat-min" type="number" min="0" max="99" value="${l.min}" aria-label="Mínimo ${esc(l.setor)} ${nome[l.turno]}" data-setor="${esc(l.setor)}" data-turno="${l.turno}" onchange="setMinimoCobertura(this.dataset.setor,this.dataset.turno,this.value)"/></td>${l.dias.map(c=>`<td class="heat-cel heat-${c.status}" title="${brOf(c.dia)} · ${c.qtd} de ${l.min||'—'}">${c.qtd}${c.status==='falta'?`<small>/${l.min}</small>`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
-}
 async function pdfEscalaEquipe(){try{await MATRIZ_ESCALA.pdf(window.__escIni,window.__escFim);}catch(e){toast('Não foi possível gerar o PDF. Tente novamente.',3000);}}
 function mesEscala(v){if(!/^\d{4}-\d{2}$/.test(v))return;window.__escDias='mes';window.__escIni=v+'-01';window.__escFim=addDias(v+'-01',new Date(Number(v.slice(0,4)),Number(v.slice(5,7)),0).getDate()-1);subEscala();}
 /* Escala — período flexível (7, 15 ou 30 dias) */
@@ -2747,18 +2715,6 @@ function escalaObj(ini,fim){
   if(window.__escFim&&ini===window.__escIni&&window.__escFim>all[ini].semanaFim) all[ini].semanaFim=window.__escFim;
   all[ini].folgas=all[ini].folgas||[];
   return {all,e:all[ini]};
-}
-function setCelula(ini,pin,dia,tipo){
- window.__escIni=ini;
- if(tipo==='Folga Compensada'){abrirFolgaCompensada(pin,dia);return;}
- const antigo=buscaNaEscala(pin,dia)||{};
- const item=MATRIZ_ESCALA.item(tipo==='DSR'?'D':'M',pin,dia,antigo);
- registrarItemEscala(pin,dia,item,antigo.tipo||'Padrão',tipo);
-}
-function setHora(ini,pin,dia,h){
-  const {all,e}=escalaObj(ini); const i=e.folgas.findIndex(x=>x.pin===pin&&x.dia===dia);
-  if(i>=0) e.folgas[i].horarioEntrada=h; else e.folgas.push({pin,dia,tipo:'Trabalhado',horarioEntrada:h});
-  set('escalas',all); histEscala(ini,pin,dia,'horário',h);
 }
 function histEscala(semana,pin,dia,de,para,item){
   const f=funcPorPin(pin)||{nome:pin}, l=get('logsEscala',[]);
@@ -3076,23 +3032,6 @@ const nomeXML=(f,ini)=>RELATORIOS_NUCLEO.nomeXML(f,ini);
 function xmlFolha(pin,ini,fim){return RELATORIOS_NUCLEO.xmlFolha(pin,ini,fim);}
 
 /* Exportação em lote */
-function telaLote(){
-  const fs=get('funcionarios',[]),hoje=hojeISO();
-  abrirModal(`<div class="row"><h3>Exportação em Lote — Folhas MTE</h3><button class="btn sm ghost right" onclick="fecharModal()">✕</button></div>
-  <div class="card"><div class="grid g2">
-    <div><label>Data inicial *</label><input type="date" id="lt-ini" value="${hoje.slice(0,8)}01"/></div>
-    <div><label>Data final *</label><input type="date" id="lt-fim" value="${hoje}"/></div></div>
-    <div class="row" style="margin:8px 0"><button class="btn sm ghost" onclick="lotSelAll(true)">Selecionar Todos</button>
-      <button class="btn sm ghost" onclick="lotSelAll(false)">Limpar seleção</button></div>
-    <div class="grid g3" id="lt-list">${fs.map(f=>`<label class="row" style="text-transform:none"><input type="checkbox" class="lt-cb" value="${f.pin}" style="width:auto"/> ${esc(f.nome)}</label>`).join('')}</div>
-    <div class="hr"></div>
-    <div class="row">
-      <button class="btn" onclick="loteVisualizar()">Visualizar em Lote na Tela</button>
-      <button class="btn gold" onclick="lotePDF()">Exportar PDF em Lote</button>
-      <button class="btn gold" onclick="lotePDFZip()">PDF por funcionário (ZIP)</button>
-      <button class="btn gold" onclick="loteXML()">Exportar XML em Lote (ZIP)</button>
-    </div></div><div id="lt-out"></div>`);
-}
 function lotSelAll(v){document.querySelectorAll('.lt-cb').forEach(c=>c.checked=v);}
 const lotePins=()=>[...document.querySelectorAll('.lt-cb:checked')].map(c=>c.value);
 function loteValida(){const p=lotePins();if(!$('lt-ini').value||!$('lt-fim').value){alert('Período obrigatório.');return null;}if(!p.length){alert('Selecione ao menos 1 funcionário.');return null;}return p;}

@@ -21,4 +21,15 @@ O namespace único é `window.PontoProOperacional`. O contexto não copia nem gr
 
 O compositor recebe `get`, `funcPorPin` e `cargaEscala` do shell e monta um único núcleo compartilhado. As implementações não consultam DOM, nuvem, IndexedDB ou fila. Jornada, escala, ocorrências, trabalho apurado, banco, folha, resumo e pendências usam esse núcleo; os nomes globais antigos são apenas delegações.
 
-Os demais diretórios contêm somente fronteiras documentadas. Nenhum repositório, relatório, tela, quiosque ou impressão foi extraído.
+## Etapas 3–7 — dados, documentos e funcionalidades
+
+- `data.nucleo` mantém armazenamento, IndexedDB, fila offline e Supabase no fluxo legado.
+- `reports.nucleo` compartilha folha, documentos, exportações, relatórios analíticos e Portal do Colaborador.
+- Gestor, escala e intervalo usam módulos de apresentação sem duplicar apuração.
+- `quiosque.terminal` coordena PIN e confirmação; gravação fiscal, NSR, fila e comprovante permanecem no motor injetado pelo shell.
+
+## Etapa 8 — limpeza final do shell
+
+Foram removidos somente oito corpos órfãos das telas substituídas: três gráficos antigos do painel, um status diário sem chamadas, o heatmap retirado da interface, duas ações da matriz antiga e a tela de lote sem entrada na interface. Os delegados globais ativos foram preservados.
+
+`inicioSemana` permanece no shell porque respeita `config.inicioSemana`; a auxiliar interna da visão móvel não é uma substituta equivalente. A suíte da Etapa 8 bloqueia o retorno das rotinas removidas e compara os trechos fiscais byte a byte. O service worker usa `ponto-static-20261203-shell-etapa8-v1`, sem armazenar APIs, autenticação ou dados da empresa.

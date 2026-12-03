@@ -1,5 +1,10 @@
 # Roadmap
 
+## Modularização — Etapa 8: limpeza final do shell ✅ (prévia, sem publicar)
+- [x] Remover oito rotinas legadas órfãs (61 linhas), preservar todos os delegados ativos e manter `inicioSemana` configurável; motor fiscal, jornada/banco, Quiosque e dados/offline não foram editados.
+- [x] Cache `ponto-static-20261203-shell-etapa8-v1`; 342 testes em 51 arquivos e build OK, com hashes SHA-256 inalterados para batida e comprovante.
+- [x] Prévia fictícia mobile confirmou Gestor, M→T, Folha MTE/PDF real de uma página, NSR 000000001, fila/histórico após recarga offline e impressão explícita; 17 chamadas Supabase abortadas, sem dados reais ou erros de página. Conta real, impressora física e sincronização externa real não testadas. Registro em `docs/etapa-8-limpeza-shell.md`.
+
 ## Modularização — Etapa 7: Quiosque ✅ (prévia, sem publicar)
 - [x] Extrair PIN, mascaramento, identificação, histórico da jornada e confirmação visual para `quiosque.terminal`, com oito delegados globais e os mesmos handlers; gravação, NSR, jornada, fila, sincronização e comprovante permanecem no motor anterior.
 - [x] Cache `ponto-static-20261203-quiosque-etapa7-v1` inclui o módulo sem APIs/auth/dados; testes SHA-256 confirmam `registrarPonto` e comprovante byte a byte iguais à linha de base.

@@ -41,7 +41,7 @@ test('stage 2: every extracted rule has one delegating global and inline handler
   assert.doesNotMatch(html, /let __jIdx=/);
   const kioskSource=readFileSync('public/operacional/features/quiosque/quiosque-v20261203.js','utf8');
   const handlers=(value:string)=>(value.match(/on(?:click|change|input|submit|keydown|keyup)=/g)||[]).length;
-  assert.equal(handlers(html)+handlers(kioskSource),234);
+  assert.equal(handlers(html)+handlers(kioskSource),226);
 });
 
 test('stage 2: real shared modules reproduce every mixed-month baseline total without rewriting punches', () => {
@@ -122,7 +122,7 @@ test('stage 2: treatment priorities and bank occurrence rules remain concrete', 
 
 test('stage 2: offline shell includes every domain module and still excludes APIs and account data', () => {
   const sw = readFileSync('public/ponto-offline-sw.js', 'utf8');
-  assert.match(sw, /ponto-static-20261203-quiosque-etapa7-v1/);
+  assert.match(sw, /ponto-static-20261203-shell-etapa8-v1/);
   for (const path of modulePaths) assert.ok(sw.includes(`'/${path}'`), path);
   const assets = sw.slice(sw.indexOf('const ASSETS'), sw.indexOf('self.addEventListener'));
   assert.doesNotMatch(assets, /\/api\/|\/rest\/|\/auth\/|pontos_pendentes/);
