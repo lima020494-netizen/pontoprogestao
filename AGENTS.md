@@ -45,3 +45,4 @@
 - Linked managers: gestor_vinculos (trigger-synced from "gerenciadores", max 4, owner-only) + conta_gestor() in isolamento_conta; license uses linked account. Why: own credentials, no shared PIN, DB-enforced.
 - Treatment edits: one draft/one reason/one save in Detalhes and Esquecimento; never touch midnight ordering. Interval 1-on-1 has 3 blocks; excesses never count as suppressed.
 - Manager passwords: only /api/public/gestor-acesso, owner of the gestor_vinculos row; existing accounts reset only if gestor_criado_por matches. Why: no account hijacking.
+- Company links: empresa_vinculos (server-written) + contas_vinculadas() in RLS; linked companies keep own data/NSR, follow master license; only master switches, only in /gestor; kiosk stays on login account. Why: one bill, punches never cross companies.

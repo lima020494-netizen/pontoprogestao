@@ -1270,7 +1270,44 @@ function baixar(nome,conteudo,tipo){return RELATORIOS_NUCLEO.baixar(nome,conteud
 let CONTA=null;                                     // e-mail da conta (empresa) em uso
 let EMAIL_SESSAO=null;                              // e-mail de quem entrou (dono ou gestor vinculado)
 // Gestor autorizado por e-mail (sem PIN): entra na empresa vinculada; RLS confere o vínculo no servidor.
-async function contaDaSessao(email){EMAIL_SESSAO=email;try{const {data}=await sb.from('gestor_vinculos').select('email_dono').eq('email_gestor',email).maybeSingle();if(data&&data.email_dono)return String(data.email_dono).toLowerCase();}catch(e){}return email;}
+async function contaDaSessao(email){EMAIL_SESSAO=email;VINCULO={master:null,empresas:[]};try{const {data}=await sb.from('gestor_vinculos').select('email_dono').eq('email_gestor',email).maybeSingle();if(data&&data.email_dono)return String(data.email_dono).toLowerCase();}catch(e){}
+  // Vínculo de empresas: só a conta master, e só no Gestor, alterna empresas. Quiosque fica sempre na empresa do login.
+  if(!MODO_GESTOR) return email;
+  return await carregarVinculo(email);}
+let VINCULO={master:null,empresas:[]};
+async function carregarVinculo(email){
+  let lista=null;
+  try{const {data,error}=await sb.from('empresa_vinculos').select('email_vinculada,nome,cnpj').eq('email_master',email).order('created_at');if(!error){lista=data||[];localStorage.setItem('vip:vinculos:'+email,JSON.stringify(lista));}}catch(e){}
+  if(!lista){try{lista=JSON.parse(localStorage.getItem('vip:vinculos:'+email)||'[]');}catch(e){lista=[];}}
+  VINCULO={master:email,empresas:lista.map(v=>({email:String(v.email_vinculada).toLowerCase(),nome:v.nome||v.email_vinculada,cnpj:v.cnpj||''}))};
+  const ativa=localStorage.getItem('vip:empresa-ativa:'+email);
+  return VINCULO.empresas.some(v=>v.email===ativa)?ativa:email;
+}
+function trocarEmpresaVinculo(conta){
+  if(!VINCULO.master) return;
+  const ok=conta===VINCULO.master||VINCULO.empresas.some(v=>v.email===conta); if(!ok||conta===CONTA) return;
+  localStorage.setItem('vip:empresa-ativa:'+VINCULO.master,conta); location.reload();
+}
+function seletorVinculoHTML(){
+  if(!VINCULO.master||!VINCULO.empresas.length) return '';
+  const nomeMaster=(CONTA===VINCULO.master?(get('empregador',{})||{}).razao:'')||'Empresa master';
+  const ops=[{email:VINCULO.master,nome:nomeMaster+' (master)'},...VINCULO.empresas];
+  return `<div class="drawer-group"><label class="drawer-section-label" for="sel-empresa-vinculo">Empresa</label><select id="sel-empresa-vinculo" onchange="trocarEmpresaVinculo(this.value)" style="width:100%">${ops.map(o=>`<option value="${esc(o.email)}" ${o.email===CONTA?'selected':''}>${esc(o.nome)}</option>`).join('')}</select></div>`;
+}
+function cardVinculoHTML(){
+  if(!VINCULO.master||EMAIL_SESSAO!==VINCULO.master) return '';
+  const l=LIC||licCache(VINCULO.master),p=l?.licenca?.plano||1,lim=Number(planosCfg(l)[p]?.empresas)||Math.min(3,Math.max(1,p)),cabe=VINCULO.empresas.length+1<lim;
+  return `<div class="card"><h3>Empresas vinculadas — ${VINCULO.empresas.length+1} de ${lim}</h3><p class="muted">Cada empresa tem CNPJ, colaboradores, escalas, banco de horas e numeração (NSR) próprios, e segue a licença desta conta master. Troque de empresa pelo menu. O Quiosque de cada empresa entra com o e-mail e a senha dela.</p>
+    <div>${VINCULO.empresas.map(v=>`<div class="row"><b>${esc(v.nome)}</b> <span class="muted">${esc(v.cnpj)} · ${esc(v.email)}</span></div>`).join('')||'<p class="muted">Nenhuma empresa vinculada.</p>'}</div>
+    ${cabe?`<div class="hr"></div><div class="grid g2"><div><label>Razão social *</label><input id="vn-nome"/></div><div><label>CNPJ *</label><input id="vn-cnpj" inputmode="numeric"/></div><div><label>E-mail de acesso da empresa *</label><input id="vn-email" type="email" autocomplete="off"/></div><div><label>Senha de acesso (mín. 6) *</label><input id="vn-senha" type="password" autocomplete="new-password"/></div></div><div id="vn-msg"></div><button class="btn" style="margin-top:10px" onclick="criarEmpresaVinculo()">+ Vincular nova empresa</button>`:`<p class="muted">O plano atual não permite mais empresas no vínculo. Para incluir mais, fale com o suporte sobre o upgrade.</p>`}</div>`;
+}
+async function criarEmpresaVinculo(){
+  const m=$('vn-msg'),b={acao:'vinculo_criar',nome:$('vn-nome').value.trim(),cnpj:$('vn-cnpj').value.trim(),email:$('vn-email').value.trim().toLowerCase(),senha:$('vn-senha').value};
+  m.innerHTML='<div class="alert">Vinculando...</div>';
+  try{await apiLic('POST',b);log(`Empresa vinculada: ${b.nome} - ${b.email}`);await carregarVinculo(VINCULO.master);m.innerHTML='<div class="alert ok">Empresa vinculada. Escolha-a no menu para configurar.</div>';renderMenuGestorSeguro();setTimeout(()=>{if(typeof navegarGestor==='function')navegarGestor('emp');},1500);}
+  catch(e){m.innerHTML=`<div class="alert err">${esc(e.message)}</div>`;}
+}
+function renderMenuGestorSeguro(){try{if(typeof renderMenuGestor==='function')renderMenuGestor();}catch(e){}}
 const K = (k) => DATA_NUCLEO.K(k);
 let SHARE_DATA=null;
 let CARREGANDO=false; // evita eco de gravação durante a carga da nuvem
@@ -1372,16 +1409,7 @@ async function fazerLogin(){
   const {data,error}=await sb.auth.signInWithPassword({email,password:senha});
   if(error) return m.innerHTML=`<div class="alert err">${/confirm/i.test(error.message)?'Confirme seu e-mail pelo link recebido.':'E-mail ou senha inválidos.'}</div>`;
   const cs=contas(), jaNoAparelho=cs.some(c=>c.email===email);
-  // 2) Conta nova neste aparelho: decide pelo plano REAL no banco (desenvolvedor e cortesia sempre entram)
-  if(!jaNoAparelho&&email!=='pontoprogestao@gmail.com'){
-    let j=null; try{ j=await apiLic('GET'); localStorage.setItem('vip:lic:'+email,JSON.stringify(j)); }catch(e){}
-    if(j&&!j.isDev){ // cortesia também respeita o nível de plano atribuído
-      const pj=j.licenca?.plano||1, limite=j.config?.planos?.[pj]?.empresas??Math.min(3,Math.max(1,pj));
-      const outras=cs.filter(c=>c.email!==email).length;
-      if(outras>=limite){ try{await sb.auth.signOut();}catch(e){}
-        return m.innerHTML=`<div class="alert err">O plano desta conta permite ${limite} empresa(s) neste aparelho e já há ${outras} salva(s). Faça upgrade com o suporte.</div>`; }
-    } // sem resposta do servidor: não bloqueia indevidamente
-  }
+  // Limite de empresas agora é pelo vínculo (plano da master), não mais por aparelho.
   if(!jaNoAparelho){cs.push({nome:data.user.user_metadata?.nome||email,email});salvaContas(cs);}
   m.innerHTML=''; CONTA=await contaDaSessao(email); iniciarApp();
 }
@@ -1515,7 +1543,7 @@ function telaEmpregador(alvo){
     </div><p class="muted">Com a senha provisória, o gestor entra direto com e-mail e senha e pode trocá-la em "Alterar senha" no menu do perfil.</p>
     <div id="g-msg"></div>
     <button class="btn" id="btn-add-ger" style="margin-top:10px" onclick="addGerenciador()">+ Adicionar Novo Gerenciador</button>
-  </div>`;
+  </div>+cardVinculoHTML();
   renderGerenciadores();
 }
 let LOGO_TMP=null;
@@ -1949,7 +1977,7 @@ function iconeGestor(k){
 function renderMenuGestor(){
   const g=GERENCIADOR||{},emp=get('empregador',{})||{},nome=g.nome&&!/@/.test(g.nome)?g.nome:(emp.responsavel||emp.fantasia||'Gestor'),iniciais=nome.split(/\s+/).filter(Boolean).slice(0,2).map(n=>n[0]).join('').toUpperCase();
   const l=LIC?.licenca,plano=l?.plano||1;
-  $('gestor-drawer').innerHTML=`<div class="drawer-brand"><div><img src="${esc(logoApp())}" alt="Ponto Pro Gestão"/><strong>Ponto Pro<br>Gestão</strong></div><button class="btn ghost" onclick="fecharMenuGestor()" aria-label="Fechar menu do gestor" title="Fechar menu">✕</button></div><div class="drawer-profile"><span class="drawer-avatar" aria-hidden="true">${esc(iniciais)}</span><div><strong>${esc(nome)}</strong><small>${esc(podeEditarDev()?'Gestor Master':g.funcao||'Responsável pela empresa')}</small>${g.email?`<small class="drawer-email">${esc(g.email)}</small>`:''}<span class="drawer-plan">${l?.estado==='cortesia'?'Licença Cortesia Especial · ':''}Plano ${esc(plano)} · ${maxFuncAtual()} colaboradores</span></div></div>${(()=>{const n=Object.fromEntries(MENU_GESTOR.map(([k,,t])=>[k,t]));const b=k=>`<button type="button" class="btn" data-menu="${k}" onclick="navegarGestor('${k}')"><span aria-hidden="true">${iconeGestor(k)}</span>${n[k]}</button>`;const grupos=[['Visão Geral',['dash']],['Operação Diária',['bat','esc','ban']],['Fechamento & Análises',['folha','rel']],['Cadastros & Sistema',['func','kiosk','emp']]];return grupos.map(([t,ks],gi)=>`<div class="drawer-group"><div class="drawer-section-label" id="dg-${gi}">${t}</div><nav class="drawer-nav" aria-labelledby="dg-${gi}">${ks.map(b).join('')}${gi===3?(podeEditarDev()?'<button type="button" class="btn" data-menu="dev" onclick="navegarGestor(\'dev\')"><span aria-hidden="true">🛠️</span>Desenvolvedor</button>':'')+'<button type="button" class="btn" data-menu="logs" onclick="navegarGestor(\'logs\')"><span aria-hidden="true">📜</span>Histórico / Auditoria</button>':''}</nav></div>`).join('')})()}<div class="drawer-footer"><button class="btn" onclick="navegarGestor('assin')">💳 Licença e Assinatura</button><button class="btn" onclick="fecharMenuGestor();abrirSobre()" title="Desenhado em conformidade com as diretrizes da Portaria MTE 671/2021 — não representa homologação oficial">ⓘ Sobre o Sistema / Portaria 671</button><button class="btn" onclick="fecharMenuGestor();abrirManual()">📖 Manual do Usuário</button></div>`;
+  $('gestor-drawer').innerHTML=`<div class="drawer-brand"><div><img src="${esc(logoApp())}" alt="Ponto Pro Gestão"/><strong>Ponto Pro<br>Gestão</strong></div><button class="btn ghost" onclick="fecharMenuGestor()" aria-label="Fechar menu do gestor" title="Fechar menu">✕</button></div><div class="drawer-profile"><span class="drawer-avatar" aria-hidden="true">${esc(iniciais)}</span><div><strong>${esc(nome)}</strong><small>${esc(podeEditarDev()?'Gestor Master':g.funcao||'Responsável pela empresa')}</small>${g.email?`<small class="drawer-email">${esc(g.email)}</small>`:''}<span class="drawer-plan">${l?.estado==='cortesia'?'Licença Cortesia Especial · ':''}Plano ${esc(plano)} · ${maxFuncAtual()} colaboradores</span></div></div>${seletorVinculoHTML()}${(()=>{const n=Object.fromEntries(MENU_GESTOR.map(([k,,t])=>[k,t]));const b=k=>`<button type="button" class="btn" data-menu="${k}" onclick="navegarGestor('${k}')"><span aria-hidden="true">${iconeGestor(k)}</span>${n[k]}</button>`;const grupos=[['Visão Geral',['dash']],['Operação Diária',['bat','esc','ban']],['Fechamento & Análises',['folha','rel']],['Cadastros & Sistema',['func','kiosk','emp']]];return grupos.map(([t,ks],gi)=>`<div class="drawer-group"><div class="drawer-section-label" id="dg-${gi}">${t}</div><nav class="drawer-nav" aria-labelledby="dg-${gi}">${ks.map(b).join('')}${gi===3?(podeEditarDev()?'<button type="button" class="btn" data-menu="dev" onclick="navegarGestor(\'dev\')"><span aria-hidden="true">🛠️</span>Desenvolvedor</button>':'')+'<button type="button" class="btn" data-menu="logs" onclick="navegarGestor(\'logs\')"><span aria-hidden="true">📜</span>Histórico / Auditoria</button>':''}</nav></div>`).join('')})()}<div class="drawer-footer"><button class="btn" onclick="navegarGestor('assin')">💳 Licença e Assinatura</button><button class="btn" onclick="fecharMenuGestor();abrirSobre()" title="Desenhado em conformidade com as diretrizes da Portaria MTE 671/2021 — não representa homologação oficial">ⓘ Sobre o Sistema / Portaria 671</button><button class="btn" onclick="fecharMenuGestor();abrirManual()">📖 Manual do Usuário</button></div>`;
   atualizarMenuGestor(MENU_ATUAL);
 }
 function atualizarMenuGestor(k){MENU_ATUAL=k;document.querySelectorAll('#gestor-drawer [data-menu],#gestor-bottom-nav [data-menu]').forEach(el=>{if(el.dataset.menu===k)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});}

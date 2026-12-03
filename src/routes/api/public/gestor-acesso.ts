@@ -31,7 +31,9 @@ export const Route = createFileRoute("/api/public/gestor-acesso")({
             if (!data || data.users.length < 200) break;
           }
         }
-        const decision = decideManagerCredential({
+        const { data: vs } = await supabaseAdmin.from("empresa_vinculos" as never).select("email_vinculada").eq("email_master", caller);
+        const vinculadas = ((vs || []) as { email_vinculada: string }[]).map((v) => v.email_vinculada);
+        const decision = decideManagerCredential({ vinculadas,
           callerEmail: caller, gestorEmail: email, vinculoDono: vinculo?.email_dono ?? null,
           existingUser: existing ? { criadoPor: String(existing.raw_user_meta_data?.["gestor_criado_por"] ?? "") } : null,
         });

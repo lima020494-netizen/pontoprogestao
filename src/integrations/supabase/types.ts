@@ -211,6 +211,34 @@ export type Database = {
         }
         Relationships: []
       }
+      empresa_vinculos: {
+        Row: {
+          cnpj: string | null
+          created_at: string
+          email_master: string
+          email_vinculada: string
+          nome: string | null
+          origem: string
+        }
+        ComputedFields: never
+        Insert: {
+          cnpj?: string | null
+          created_at?: string
+          email_master: string
+          email_vinculada: string
+          nome?: string | null
+          origem?: string
+        }
+        Update: {
+          cnpj?: string | null
+          created_at?: string
+          email_master?: string
+          email_vinculada?: string
+          nome?: string | null
+          origem?: string
+        }
+        Relationships: []
+      }
       empresas: {
         Row: {
           atualizado_em: string
@@ -697,6 +725,7 @@ export type Database = {
     }
     Functions: {
       conta_gestor: { Args: Record<PropertyKey, never>; Returns: string }
+      contas_vinculadas: { Args: Record<PropertyKey, never>; Returns: string[] }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

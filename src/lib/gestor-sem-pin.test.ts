@@ -13,6 +13,6 @@ test("gestor vinculado entra na empresa do dono, sem PIN", () => {
 
 test("licença do gestor vinculado é a da empresa e nunca cria trial próprio", () => {
   assert.match(lic, /email_confirmed_at/);
-  assert.match(lic, /eq\("email_dono", a\.conta\)/);
-  assert.match(lic, /!lic && a\.gestorVinculado\) return json/);
+  assert.match(lic, /eq\("email_dono", a\.licConta\)/);
+  assert.match(lic, /!lic && \(a\.gestorVinculado || a\.master\)\) return json/);
 });

@@ -17,5 +17,7 @@ export const adminSchema = z.discriminatedUnion("acao", [
   z.object({ acao: z.literal("config"), pix: z.string().max(140), whatsapp: z.string().max(40),
     precos: z.record(z.string(), z.number().nonnegative().nullable()).optional(), precosAnuais: z.record(z.string(), z.number().nonnegative().nullable()).optional() }),
   z.object({ acao: z.literal("planos"), planos: planosSchema }),
+  z.object({ acao: z.literal("vinculo_admin"), master: z.string().email(), email: z.string().email() }),
+  z.object({ acao: z.literal("vinculo_desfazer"), email: z.string().email() }),
   z.object({ acao: z.literal("settings"), settings: appSettingsSchema }),
 ]);

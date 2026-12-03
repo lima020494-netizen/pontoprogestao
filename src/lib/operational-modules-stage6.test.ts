@@ -98,11 +98,11 @@ test('stage 6: all legacy handlers delegate once and the composed namespace expo
   assert.ok(html.indexOf(`carregarModuloGestor('/${path}')`)<html.indexOf("carregarModuloGestor('/operacional/reports/nucleo-v20261110-etapa4.js')"));
   const count=(s:string)=>(s.match(/on(?:click|change|input|submit|keydown|keyup)=/g)||[]).length;
   const kiosk=readFileSync('public/operacional/features/quiosque/quiosque-v20261203.js','utf8');
-  assert.equal(count(html)+count(source)+count(kiosk),230,'as extrações não podem perder handlers inline');
+  assert.equal(count(html)+count(source)+count(kiosk),232,'as extrações não podem perder handlers inline');
 });
 
 test('stage 6: portal module is cached atomically without touching fiscal writes or sync',()=>{
-  const sw=readFileSync('public/ponto-offline-sw.js','utf8');assert.match(sw,/ponto-static-20261203-portal-leve-v1/);assert.ok(sw.includes(`'/${path}'`));
+  const sw=readFileSync('public/ponto-offline-sw.js','utf8');assert.match(sw,/ponto-static-20261203-vinculo-v1/);assert.ok(sw.includes(`'/${path}'`));
   const assets=sw.slice(sw.indexOf('const ASSETS'),sw.indexOf('self.addEventListener'));assert.doesNotMatch(assets,/\/api\/|\/rest\/|\/auth\/|pontos_pendentes/);
   assert.doesNotMatch(source,/\bfilaPonto\s*\(|\bnuvemPush\s*\(|\blocalStorage\b|\bindexedDB\b|\bsetInterval\s*\(|\bmovimentoBancoDia\s*\(|\bcalcBanco\s*\(/);
 });

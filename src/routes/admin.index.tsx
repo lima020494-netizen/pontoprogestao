@@ -30,7 +30,8 @@ export const Route = createFileRoute("/admin/")({
 
 type Conta = { email_dono: string; razao: string; cnpj: string; created_at?: string; plano: number; colaboradores: number; data_vencimento: string; estado: string };
 type Conheca = ConhecaContent;
-type Lista = { settings: AppSettings; contas: Conta[]; config: { pix?: string; whatsapp?: string; precos?: Record<string, number | null>; precosAnuais?: Record<string, number | null> }; planos: Record<string, PlanoCfg>; conheca: Conheca };
+type Lista = { settings: AppSettings; contas: Conta[]; config: { pix?: string; whatsapp?: string; precos?: Record<string, number | null>; precosAnuais?: Record<string, number | null> }; planos: Record<string, PlanoCfg>; conheca: Conheca; vinculos?: Vinculo[] };
+type Vinculo = { email_vinculada: string; email_master: string; nome: string | null; cnpj: string | null; origem: string; created_at: string };
 
 const limiteDe = (planos: Record<string, PlanoCfg>, p: number) => planos[p]?.colaboradores ?? PLANOS_PADRAO[p]?.colaboradores ?? 10;
 const ROT: Record<string, string> = { trial: "Teste", ativo: "Ativo", tolerancia: "Tolerância", bloqueado: "Bloqueado", cortesia: "Cortesia" };
@@ -174,11 +175,51 @@ function Painel() {
           </table>
         </div>
       </section>}
+      {tab === "empresas" && <Vinculos dados={dados} api={api} onChange={() => void carregar()} />}
     </main>
   );
 }
 
 type Api = (b: Record<string, unknown>) => Promise<unknown>;
+
+function Vinculos({ dados, api, onChange }: { dados: Lista; api: Api; onChange: () => void }) {
+  const [master, setMaster] = useState("");
+  const [vinc, setVinc] = useState("");
+  const [msg, setMsg] = useState("");
+  const vs = dados.vinculos ?? [];
+  const nome = (e: string) => dados.contas.find((c) => c.email_dono === e)?.razao || e;
+  const vincular = async () => {
+    setMsg("");
+    try { await api({ acao: "vinculo_admin", master, email: vinc }); setMaster(""); setVinc(""); setMsg("Vínculo criado. Os dados das duas empresas foram mantidos."); onChange(); } catch (e) { setMsg((e as Error).message); }
+  };
+  const desfazer = async (v: Vinculo) => {
+    if (!confirm(`Desvincular ${v.nome || v.email_vinculada}? A empresa segue sozinha com todos os dados e precisará de licença própria (7 dias de tolerância).`)) return;
+    try { await api({ acao: "vinculo_desfazer", email: v.email_vinculada }); onChange(); } catch (e) { alert((e as Error).message); }
+  };
+  return (
+    <section className="admin-card space-y-3">
+      <h2 className="text-lg font-semibold">Vínculos de empresas ({vs.length})</h2>
+      <div className="overflow-x-auto"><table className="w-full text-sm">
+        <thead><tr className="text-left"><th>Master</th><th>Empresa vinculada</th><th>CNPJ</th><th>Origem</th><th>Desde</th><th>Ações</th></tr></thead>
+        <tbody>{vs.map((v) => (
+          <tr key={v.email_vinculada} className="border-t border-border align-top">
+            <td className="py-2"><b>{nome(v.email_master)}</b><div className="opacity-70">{v.email_master}</div></td>
+            <td><b>{v.nome || "—"}</b><div className="opacity-70">{v.email_vinculada}</div></td>
+            <td>{v.cnpj || "—"}</td><td>{v.origem === "admin" ? "Suporte" : "Criada pela master"}</td>
+            <td>{new Date(v.created_at).toLocaleDateString("pt-BR")}</td>
+            <td><Button className="admin-btn-ghost" onClick={() => void desfazer(v)}>Desvincular</Button></td>
+          </tr>))}
+          {!vs.length && <tr><td colSpan={6} className="py-2 opacity-70">Nenhum vínculo.</td></tr>}</tbody>
+      </table></div>
+      <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+        <label className="text-sm">Conta master<select className="admin-input" value={master} onChange={(e) => setMaster(e.target.value)}><option value="">Escolha…</option>{dados.contas.map((c) => <option key={c.email_dono} value={c.email_dono}>{c.razao || c.email_dono} · {c.email_dono}</option>)}</select></label>
+        <label className="text-sm">Empresa a vincular<select className="admin-input" value={vinc} onChange={(e) => setVinc(e.target.value)}><option value="">Escolha…</option>{dados.contas.filter((c) => c.email_dono !== master && !vs.some((v) => v.email_vinculada === c.email_dono)).map((c) => <option key={c.email_dono} value={c.email_dono}>{c.razao || c.email_dono} · {c.email_dono}</option>)}</select></label>
+        <Button className="admin-btn self-end" disabled={!master || !vinc} onClick={() => void vincular()}>Vincular sem perder dados</Button>
+      </div>
+      {msg && <p className="text-sm" aria-live="polite">{msg}</p>}
+    </section>
+  );
+}
 
 function Cobranca({ dados, api }: { dados: Lista; api: Api }) {
   const c = dados.config;
@@ -222,7 +263,7 @@ function PlanosEditor({ inicial, api }: { inicial: Record<string, PlanoCfg>; api
             <div key={id} className="space-y-1">
               <label className="flex items-center gap-2"><input type="checkbox" checked={p.ativo} onChange={(e) => setP(id, { ativo: e.target.checked })} /> Plano {id} ativo</label>
               <label>Nome<input className="admin-input" value={p.nome} onChange={(e) => setP(id, { nome: e.target.value })} /></label>
-              <label>Empresas no aparelho<input className="admin-input" type="number" min={1} value={p.empresas} onChange={(e) => setP(id, { empresas: Math.max(1, +e.target.value || 1) })} /></label>
+              <label>Empresas no vínculo<input className="admin-input" type="number" min={1} value={p.empresas} onChange={(e) => setP(id, { empresas: Math.max(1, +e.target.value || 1) })} /></label>
               <label>Limite de colaboradores<input className="admin-input" type="number" min={1} value={p.colaboradores} onChange={(e) => setP(id, { colaboradores: Math.max(1, +e.target.value || 1) })} /></label>
               <label>Limite de gerenciadores<input className="admin-input" type="number" min={1} max={100} value={p.gerenciadores} onChange={(e) => setP(id, { gerenciadores: Math.min(100, Math.max(1, +e.target.value || 1)) })} /></label>
               <label>Mensal (R$, vazio = sob consulta)<input className="admin-input" type="number" value={p.mensal ?? ""} onChange={(e) => setP(id, { mensal: num(e.target.value) })} /></label>

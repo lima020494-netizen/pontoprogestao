@@ -23,3 +23,8 @@ test("senha provisória exige ao menos 6 caracteres", () => {
   assert.equal(managerCredentialSchema.safeParse({ email: "a@b.com", senha: "12345" }).success, false);
   assert.equal(managerCredentialSchema.safeParse({ email: "A@B.com", senha: "123456" }).data?.email, "a@b.com");
 });
+
+test("master autoriza gestor de empresa vinculada", () =>
+  assert.equal(decideManagerCredential({ callerEmail: "m@x.com", gestorEmail: "g@x.com", vinculoDono: "v@x.com", existingUser: null, vinculadas: ["v@x.com"] }).ok, true));
+test("gestor de empresa fora do vínculo é recusado", () =>
+  assert.equal(decideManagerCredential({ callerEmail: "m@x.com", gestorEmail: "g@x.com", vinculoDono: "o@x.com", existingUser: null, vinculadas: ["v@x.com"] }).ok, false));

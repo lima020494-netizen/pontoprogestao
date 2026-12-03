@@ -1,11 +1,12 @@
 # Roadmap
 
 ## Vínculo de empresas — prévia, sem publicar
-- [ ] Tabela de vínculos e acesso da master às empresas vinculadas (gestores presos à própria empresa).
-- [ ] Licença única seguindo a master; limite por plano (1/2/3 empresas contando a master), substituindo o limite por aparelho.
-- [ ] Seletor de empresa no Painel do Gestor (só master) e cadastro de empresa vinculada em Empresa & Parâmetros.
-- [ ] /admin: listar, vincular contas existentes sem perder dados e desvincular (empresa segue sozinha, licença própria com tolerância de 7 dias).
-- [ ] Quiosque sempre na empresa do login, sem seletor; NSR e fila separados.
+- [x] Tabela de vínculos e acesso da master às empresas vinculadas (gestores presos à própria empresa).
+- [x] Licença única seguindo a master; limite por plano (1/2/3 empresas contando a master), substituindo o limite por aparelho.
+- [x] Seletor de empresa no Painel do Gestor (só master) e cadastro de empresa vinculada em Empresa & Parâmetros.
+- [x] /admin: listar, vincular contas existentes sem perder dados e desvincular (empresa segue sozinha, licença própria com tolerância de 7 dias).
+- [x] Quiosque sempre na empresa do login, sem seletor; NSR e fila separados.
+- [ ] Teste com contas reais (master + vinculada) depende de sessão autorizada; nada publicado.
 
 ## Hora oficial do Quiosque — prévia, sem publicar
 - [x] Usar o servidor do app como fonte principal de UTC; WorldTimeAPI/TimeAPI somente como reservas.

@@ -21,14 +21,17 @@ export function decideManagerCredential(input: {
   gestorEmail: string;
   vinculoDono: string | null;
   existingUser: { criadoPor?: string | null } | null;
+  /** Empresas vinculadas à master que chama (vínculo de empresas). */
+  vinculadas?: string[];
 }): ManagerCredentialDecision {
   const caller = input.callerEmail.trim().toLowerCase();
   const gestor = input.gestorEmail.trim().toLowerCase();
   if (!caller || caller === gestor) return { ok: false, status: 400, error: "O e-mail do gestor deve ser diferente do e-mail da empresa." };
-  if (!input.vinculoDono || input.vinculoDono.toLowerCase() !== caller) {
+  const donos = [caller, ...(input.vinculadas || []).map((v) => v.toLowerCase())];
+  if (!input.vinculoDono || !donos.includes(input.vinculoDono.toLowerCase())) {
     return { ok: false, status: 403, error: "Este e-mail não está entre os gerenciadores autorizados desta empresa (limite de 4)." };
   }
   if (!input.existingUser) return { ok: true, action: "create" };
-  if ((input.existingUser.criadoPor || "").toLowerCase() === caller) return { ok: true, action: "update" };
+  if (donos.includes((input.existingUser.criadoPor || "").toLowerCase()) || (input.existingUser.criadoPor || "").toLowerCase() === caller) return { ok: true, action: "update" };
   return { ok: false, status: 409, error: "Este e-mail já possui conta própria. O gestor entra com a senha que já usa." };
 }
