@@ -13,7 +13,10 @@ const modulePaths = [
 ];
 
 test('stage 2: five domain modules load synchronously before the existing shell and bootstrap', () => {
-  const positions = modulePaths.map(path => html.indexOf(`<script src="/${path}"></script>`));
+  const positions = modulePaths.map(path => {
+    const direct = html.lastIndexOf(`<script src="/${path}"></script>`);
+    return direct >= 0 ? direct : html.lastIndexOf(`carregarModuloGestor('/${path}')`);
+  });
   assert.ok(positions.every(position => position > 0));
   assert.deepEqual([...positions].sort((a, b) => a - b), positions);
   assert.ok(positions.at(-1)! < html.indexOf('/* ---------- utilitários ---------- */'));
@@ -122,7 +125,7 @@ test('stage 2: treatment priorities and bank occurrence rules remain concrete', 
 
 test('stage 2: offline shell includes every domain module and still excludes APIs and account data', () => {
   const sw = readFileSync('public/ponto-offline-sw.js', 'utf8');
-  assert.match(sw, /ponto-static-20261203-sunmi-sdk-v1/);
+  assert.match(sw, /ponto-static-20261203-quiosque-leve-v1/);
   for (const path of modulePaths) assert.ok(sw.includes(`'/${path}'`), path);
   const assets = sw.slice(sw.indexOf('const ASSETS'), sw.indexOf('self.addEventListener'));
   assert.doesNotMatch(assets, /\/api\/|\/rest\/|\/auth\/|pontos_pendentes/);

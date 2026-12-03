@@ -43,7 +43,7 @@ test('seletor e agregação ficam no shell offline, sem rede, fila ou armazename
   const modulos = ['operacional/gestor/seletor-periodo-v20261118.js', 'operacional/domain/painel-periodo-v20261118.js'];
   const html = readFileSync('public/vip-ponto.html', 'utf8'), sw = readFileSync('public/ponto-offline-sw.js', 'utf8');
   for (const modulo of modulos) {
-    assert.ok(html.includes(`src="/${modulo}"`), modulo);
+    assert.ok(html.includes(`carregarModuloGestor('/${modulo}')`), modulo);
     assert.ok(sw.includes(`'/${modulo}'`), modulo);
     assert.doesNotMatch(readFileSync(`public/${modulo}`, 'utf8'), /fetch\s*\(|localStorage|indexedDB|filaPonto\s*\(|nuvemPush\s*\(|setInterval\s*\(/, modulo);
   }

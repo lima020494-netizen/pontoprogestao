@@ -32,4 +32,10 @@ O compositor recebe `get`, `funcPorPin` e `cargaEscala` do shell e monta um úni
 
 Foram removidos somente oito corpos órfãos das telas substituídas: três gráficos antigos do painel, um status diário sem chamadas, o heatmap retirado da interface, duas ações da matriz antiga e a tela de lote sem entrada na interface. Os delegados globais ativos foram preservados.
 
-`inicioSemana` permanece no shell porque respeita `config.inicioSemana`; a auxiliar interna da visão móvel não é uma substituta equivalente. A suíte da Etapa 8 bloqueia o retorno das rotinas removidas e compara os trechos fiscais byte a byte. O service worker usa `ponto-static-20261203-shell-etapa8-v1`, sem armazenar APIs, autenticação ou dados da empresa.
+`inicioSemana` permanece no shell porque respeita `config.inicioSemana`; a auxiliar interna da visão móvel não é uma substituta equivalente. A suíte da Etapa 8 bloqueia o retorno das rotinas removidas e compara os trechos fiscais byte a byte. O service worker não armazena APIs, autenticação ou dados da empresa.
+
+## Quiosque Leve
+
+Com `modo=quiosque`, o boot inclui somente formatação, leitura de escala/jornada usada pela batida, dados/fila, Supabase e `quiosque.terminal`. O compositor de domínio mantém a mesma jornada civil e só adiciona ocorrências, banco e painéis quando esses módulos estão presentes no modo Gestor. Relatórios, portal, exportadores, grade de escalas e observadores visuais não são solicitados no Quiosque; animações e transições ficam desativadas pela classe `quiosque-leve`.
+
+O service worker `ponto-static-20261203-quiosque-leve-v1` pré-instala apenas o pacote essencial. Ao abrir o Gestor, a página solicita `CACHE_MANAGER_ASSETS` para completar o pacote offline. A fila de batidas, a sincronização imediata, a retentativa de 120 segundos e a reconexão permanecem ativas nos dois modos.

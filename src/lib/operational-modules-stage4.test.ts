@@ -9,7 +9,7 @@ test('stage 4 document modules never write operational storage or punches or que
   for(const f of files){const s=readFileSync('public/'+f,'utf8');assert.doesNotMatch(s,/\bfilaPonto\s*\(|\bnuvemPush\s*\(|\blocalStorage\b|\bindexedDB\b|\bsetInterval\s*\(|\bS\.set\s*\(|\bsb\.from\s*\(/,f);}
 });
 test('stage 4 static modules are available offline and boot remains singular',()=>{
-  const sw=readFileSync('public/ponto-offline-sw.js','utf8');for(const f of files){assert.ok(html.includes('src="/'+f+'"'));assert.ok(sw.includes("'/"+f+"'"));}
+  const sw=readFileSync('public/ponto-offline-sw.js','utf8');for(const f of files){assert.ok(html.includes("carregarModuloGestor('/"+f+"')"));assert.ok(sw.includes("'/"+f+"'"));}
   assert.equal((html.match(/\(async function boot\(\)\{/g)||[]).length,1);
   assert.equal((html.match(/async function iniciarApp\(\)\{/g)||[]).length,1);
 });

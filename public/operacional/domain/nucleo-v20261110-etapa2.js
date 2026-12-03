@@ -10,11 +10,11 @@
     }, namespace.obter('core.formatos'), dependencias || {});
 
     Object.assign(S, namespace.obter('domain.escala').criar(S));
-    Object.assign(S, namespace.obter('domain.ocorrencias').criar(S));
+    if (namespace.tem('domain.ocorrencias')) Object.assign(S, namespace.obter('domain.ocorrencias').criar(S));
     Object.assign(S, namespace.obter('domain.jornada').criar(S));
-    Object.assign(S, namespace.obter('domain.banco').criar(S));
-    Object.assign(S, namespace.obter('domain.painelDia').criar(S));
-    Object.assign(S, namespace.obter('domain.painelPeriodo').criar(S));
+    if (namespace.tem('domain.banco')) Object.assign(S, namespace.obter('domain.banco').criar(S));
+    if (namespace.tem('domain.painelDia')) Object.assign(S, namespace.obter('domain.painelDia').criar(S));
+    if (namespace.tem('domain.painelPeriodo')) Object.assign(S, namespace.obter('domain.painelPeriodo').criar(S));
     Object.assign(S, dependencias?.aliases || {});
     return S;
   }

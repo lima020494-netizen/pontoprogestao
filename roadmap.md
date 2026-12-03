@@ -1,5 +1,10 @@
 # Roadmap
 
+## Quiosque Leve — prévia, sem publicar
+- [x] Carregar no modo Quiosque apenas PIN, batida, comprovante, dados/fila e a leitura mínima de jornada; Gestor, relatórios, editor de escalas, portal e exportadores ficam fora do boot e do precache.
+- [x] Desligar animações/efeitos e observadores gráficos do Quiosque, mantendo relógio, reconexão, envio imediato e retentativa da fila em 120 segundos.
+- [x] 361 testes aprovados; prévia sem erros confirmou zero solicitações dos módulos retirados e pacote completo no Gestor. Batida fictícia gerou NSR 000000001 e comprovante, permaneceu na fila e no histórico após recarga offline. Sem dados reais, impressão física ou sincronização externa real; não publicado.
+
 ## Impressão Sunmi D2 mini no APK — publicação autorizada
 - [x] Ponte nativa compatível com a página pública já carregada pelo APK (`printerInit`, `printText`, `lineWrap`) e com `printLines` da versão atual; reconexão do serviço incluída.
 - [x] Geração Android temporária e idempotência validadas; 355 testes e build verdes. Página pública confirmada com `printLines` e acesso à ponte do WebView; publicação autorizada por Henrique.

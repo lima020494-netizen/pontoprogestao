@@ -9,7 +9,14 @@
 <link rel="manifest" href="/manifest.webmanifest?v=20261118" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<script>document.addEventListener("DOMContentLoaded",()=>{const link=document.createElement("link");link.rel="stylesheet";link.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap';document.head.appendChild(link);},{once:true});</script>
+<script>
+/* Quiosque Leve: só os módulos do terminal entram no boot; o Gestor mantém o pacote completo. */
+const MODO_QUIOSQUE_LEVE=new URLSearchParams(location.search).get('modo')==='quiosque';
+document.documentElement.classList.toggle('quiosque-leve',MODO_QUIOSQUE_LEVE);
+function precarregarModuloGestor(src){if(!MODO_QUIOSQUE_LEVE)document.write('<link rel="preload" as="script" href="'+src+'"/>');}
+function carregarModuloGestor(src){if(!MODO_QUIOSQUE_LEVE)document.write('<script src="'+src+'"><\/script>');}
+document.addEventListener("DOMContentLoaded",()=>{const link=document.createElement("link");link.rel="stylesheet";link.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap';document.head.appendChild(link);},{once:true});
+</script>
 <script>
 /* Bibliotecas de exportação (PDF/Excel/ZIP) carregadas sob demanda, fora do carregamento inicial. */
 const __LIB_SRCS={pdf:[['/jspdf-2.5.1.umd.min.js',()=>!!(window.jspdf&&window.jspdf.jsPDF)],['/jspdf.plugin.autotable.min.js',()=>!!(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API&&window.jspdf.jsPDF.API.autoTable)]],zip:[['/jszip-3.10.1.min.js',()=>typeof JSZip!=='undefined']],xlsx:[['/xlsx-0.18.5.full.min.js',()=>typeof XLSX!=='undefined']]};
@@ -30,39 +37,39 @@ function garantirLib(grupo){
 <!-- Etapa 3: dados e offline; autenticação e cliente Supabase permanecem no shell. -->
 <!-- Etapa 4: documentos compartilhados; bibliotecas pesadas continuam sob garantirLib(). -->
 <!-- Etapa 7: Quiosque; o motor fiscal e o comprovante permanecem no shell. -->
-<link rel="preload" as="script" href="/qrcode-generator.min.js"/>
+<script>precarregarModuloGestor('/qrcode-generator.min.js')</script>
 <link rel="preload" as="script" href="/supabase-2.117.3.min.js"/>
 <link rel="preload" as="script" href="/operacional/boot/namespace-v20261110-etapa1.js"/>
 <link rel="preload" as="script" href="/operacional/core/formatos-v20261110-etapa1.js"/>
 <link rel="preload" as="script" href="/operacional/boot/contexto-v20261110-etapa1.js"/>
 <link rel="preload" as="script" href="/operacional/boot/compatibilidade-v20261110-etapa1.js"/>
 <link rel="preload" as="script" href="/operacional/domain/escala-v20261110-etapa2.js"/>
-<link rel="preload" as="script" href="/operacional/domain/ocorrencias-v20261110-etapa2.js"/>
+<script>precarregarModuloGestor('/operacional/domain/ocorrencias-v20261110-etapa2.js')</script>
 <link rel="preload" as="script" href="/operacional/domain/jornada-v20261110-etapa2.js"/>
-<link rel="preload" as="script" href="/operacional/domain/banco-v20261110-etapa2.js"/>
-<link rel="preload" as="script" href="/operacional/domain/painel-dia-v20261114.js"/>
-<link rel="preload" as="script" href="/operacional/domain/painel-periodo-v20261118.js"/>
-<link rel="preload" as="script" href="/operacional/domain/painel-executivo-v20261123.js"/>
+<script>precarregarModuloGestor('/operacional/domain/banco-v20261110-etapa2.js')</script>
+<script>precarregarModuloGestor('/operacional/domain/painel-dia-v20261114.js')</script>
+<script>precarregarModuloGestor('/operacional/domain/painel-periodo-v20261118.js')</script>
+<script>precarregarModuloGestor('/operacional/domain/painel-executivo-v20261123.js')</script>
 <link rel="preload" as="script" href="/operacional/domain/nucleo-v20261110-etapa2.js"/>
 <link rel="preload" as="script" href="/operacional/data/armazenamento-v20261110-etapa3.js"/>
 <link rel="preload" as="script" href="/operacional/data/indexeddb-v20261110-etapa3.js"/>
 <link rel="preload" as="script" href="/operacional/data/fila-offline-v20261110-etapa3.js"/>
 <link rel="preload" as="script" href="/operacional/data/supabase-v20261110-etapa3.js"/>
 <link rel="preload" as="script" href="/operacional/data/nucleo-v20261110-etapa3.js"/>
-<link rel="preload" as="script" href="/operacional/reports/documentos-v20261110-etapa4.js"/>
-<link rel="preload" as="script" href="/operacional/reports/folha-v20261110-etapa4.js"/>
-<link rel="preload" as="script" href="/operacional/reports/fiscal-v20261110-etapa4.js"/>
-<link rel="preload" as="script" href="/operacional/reports/exportacoes-v20261110-etapa4.js"/>
-<link rel="preload" as="script" href="/operacional/features/portal/portal-colaborador-v20261203.js"/>
+<script>precarregarModuloGestor('/operacional/reports/documentos-v20261110-etapa4.js')</script>
+<script>precarregarModuloGestor('/operacional/reports/folha-v20261110-etapa4.js')</script>
+<script>precarregarModuloGestor('/operacional/reports/fiscal-v20261110-etapa4.js')</script>
+<script>precarregarModuloGestor('/operacional/reports/exportacoes-v20261110-etapa4.js')</script>
+<script>precarregarModuloGestor('/operacional/features/portal/portal-colaborador-v20261203.js')</script>
 <link rel="preload" as="script" href="/operacional/features/quiosque/quiosque-v20261203.js"/>
-<link rel="preload" as="script" href="/operacional/features/gestor/intervalo-refeicao-v20261202.js"/>
-<link rel="preload" as="script" href="/operacional/reports/relatorios-analiticos-v20261120.js"/>
-<link rel="preload" as="script" href="/operacional/reports/nucleo-v20261110-etapa4.js"/>
-<link rel="preload" as="script" href="/operacional/gestor/matriz-escala-v20261112.js"/>
-<link rel="preload" as="script" href="/operacional/gestor/seletor-periodo-v20261118.js"/>
-<link rel="preload" as="script" href="/operacional/gestor/colaboradores-v20261121.js"/>
-<link rel="preload" as="script" href="/operacional/gestor/visao-movel-v20261125.js"/>
-<link rel="preload" as="script" href="/operacional/gestor/layout-mobile-v20261203.js"/>
+<script>precarregarModuloGestor('/operacional/features/gestor/intervalo-refeicao-v20261202.js')</script>
+<script>precarregarModuloGestor('/operacional/reports/relatorios-analiticos-v20261120.js')</script>
+<script>precarregarModuloGestor('/operacional/reports/nucleo-v20261110-etapa4.js')</script>
+<script>precarregarModuloGestor('/operacional/gestor/matriz-escala-v20261112.js')</script>
+<script>precarregarModuloGestor('/operacional/gestor/seletor-periodo-v20261118.js')</script>
+<script>precarregarModuloGestor('/operacional/gestor/colaboradores-v20261121.js')</script>
+<script>precarregarModuloGestor('/operacional/gestor/visao-movel-v20261125.js')</script>
+<script>precarregarModuloGestor('/operacional/gestor/layout-mobile-v20261203.js')</script>
 <style>
 /* ===================== DESIGN SYSTEM ===================== */
 :root{
@@ -1071,8 +1078,12 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
 #gestor-bottom-nav [data-menu]{transition:color .18s,background-color .18s}
 @media(max-width:639px){#gestor-body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}}
 @media(prefers-reduced-motion:reduce){.modal:not(.hidden),.modal:not(.hidden)>.inner{animation:none!important}#gestor-body *{transition:none!important}}
+/* Quiosque Leve: sem animações, transições ou efeitos de composição no Android de 1 GB. */
+.quiosque-leve *,.quiosque-leve *::before,.quiosque-leve *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.quiosque-leve .modal,.quiosque-leve .inner,.quiosque-leve .kiosk-shell{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.quiosque-leve .kiosk-portal-action,.quiosque-leve .login-manual-link{display:none!important}
 </style>
-<link rel="stylesheet" href="/operacional/gestor/layout-mobile-v20261203.css"/>
+<script>if(!MODO_QUIOSQUE_LEVE)document.write('<link rel="stylesheet" href="/operacional/gestor/layout-mobile-v20261203.css"/>');</script>
 </head>
 <body>
 
@@ -1117,7 +1128,7 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
     </div>
     <div class="hr"></div>
     <div class="muted login-footer" style="text-align:center">Desenhado em conformidade com a Portaria MTE 671/2021 • Até 3 empresas por aparelho conforme o plano • Dados isolados por conta</div>
-    <div class="muted" style="text-align:center;margin-top:6px"><span class="link" onclick="abrirManual()">Manual do usuário</span> • <span class="link" onclick="abrirSobre()">Sobre o sistema</span> • Ponto Pro Gestão v1.0</div>
+    <div class="muted" style="text-align:center;margin-top:6px"><span class="link login-manual-link" onclick="abrirManual()">Manual do usuário</span><span class="login-manual-link"> • </span><span class="link" onclick="abrirSobre()">Sobre o sistema</span> • Ponto Pro Gestão v1.0</div>
   </div>
 </div>
 
@@ -1131,7 +1142,7 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
 <!-- ======================= TELA INICIAL ======================= -->
 <div id="tela-home" class="hidden">
   <div class="kiosk-rail" role="toolbar" aria-label="Ações do kiosk">
-    <button class="icon-btn" title="Portal do Empregado" onclick="pedirPinPortal()" aria-label="Portal do Empregado"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></button>
+    <button class="icon-btn kiosk-portal-action" title="Portal do Empregado" onclick="pedirPinPortal()" aria-label="Portal do Empregado"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></button>
     <button id="btn-logoff" class="icon-btn" title="⏻ Sair — voltar ao login multi-empresa" onclick="logoff()" aria-label="⏻ Sair"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg></button>
   </div>
   <div id="tela-ponto" class="wrap kiosk-shell">
@@ -1205,39 +1216,39 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
 </div>
 
 <!-- Modules retain their exact order, after the initial login is paintable. -->
-<script src="/qrcode-generator.min.js"></script>
+<script>carregarModuloGestor('/qrcode-generator.min.js')</script>
 <script src="/supabase-2.117.3.min.js"></script>
 <script src="/operacional/boot/namespace-v20261110-etapa1.js"></script>
 <script src="/operacional/core/formatos-v20261110-etapa1.js"></script>
 <script src="/operacional/boot/contexto-v20261110-etapa1.js"></script>
 <script src="/operacional/boot/compatibilidade-v20261110-etapa1.js"></script>
 <script src="/operacional/domain/escala-v20261110-etapa2.js"></script>
-<script src="/operacional/domain/ocorrencias-v20261110-etapa2.js"></script>
+<script>carregarModuloGestor('/operacional/domain/ocorrencias-v20261110-etapa2.js')</script>
 <script src="/operacional/domain/jornada-v20261110-etapa2.js"></script>
-<script src="/operacional/domain/banco-v20261110-etapa2.js"></script>
-<script src="/operacional/domain/painel-dia-v20261114.js"></script>
-<script src="/operacional/domain/painel-periodo-v20261118.js"></script>
-<script src="/operacional/domain/painel-executivo-v20261123.js"></script>
+<script>carregarModuloGestor('/operacional/domain/banco-v20261110-etapa2.js')</script>
+<script>carregarModuloGestor('/operacional/domain/painel-dia-v20261114.js')</script>
+<script>carregarModuloGestor('/operacional/domain/painel-periodo-v20261118.js')</script>
+<script>carregarModuloGestor('/operacional/domain/painel-executivo-v20261123.js')</script>
 <script src="/operacional/domain/nucleo-v20261110-etapa2.js"></script>
 <script src="/operacional/data/armazenamento-v20261110-etapa3.js"></script>
 <script src="/operacional/data/indexeddb-v20261110-etapa3.js"></script>
 <script src="/operacional/data/fila-offline-v20261110-etapa3.js"></script>
 <script src="/operacional/data/supabase-v20261110-etapa3.js"></script>
 <script src="/operacional/data/nucleo-v20261110-etapa3.js"></script>
-<script src="/operacional/reports/documentos-v20261110-etapa4.js"></script>
-<script src="/operacional/reports/folha-v20261110-etapa4.js"></script>
-<script src="/operacional/reports/fiscal-v20261110-etapa4.js"></script>
-<script src="/operacional/reports/exportacoes-v20261110-etapa4.js"></script>
-<script src="/operacional/features/portal/portal-colaborador-v20261203.js"></script>
+<script>carregarModuloGestor('/operacional/reports/documentos-v20261110-etapa4.js')</script>
+<script>carregarModuloGestor('/operacional/reports/folha-v20261110-etapa4.js')</script>
+<script>carregarModuloGestor('/operacional/reports/fiscal-v20261110-etapa4.js')</script>
+<script>carregarModuloGestor('/operacional/reports/exportacoes-v20261110-etapa4.js')</script>
+<script>carregarModuloGestor('/operacional/features/portal/portal-colaborador-v20261203.js')</script>
 <script src="/operacional/features/quiosque/quiosque-v20261203.js"></script>
-<script src="/operacional/features/gestor/intervalo-refeicao-v20261202.js"></script>
-<script src="/operacional/reports/relatorios-analiticos-v20261120.js"></script>
-<script src="/operacional/reports/nucleo-v20261110-etapa4.js"></script>
-<script src="/operacional/gestor/matriz-escala-v20261112.js"></script>
-<script src="/operacional/gestor/seletor-periodo-v20261118.js"></script>
-<script src="/operacional/gestor/colaboradores-v20261121.js"></script>
-<script src="/operacional/gestor/visao-movel-v20261125.js"></script>
-<script src="/operacional/gestor/layout-mobile-v20261203.js"></script>
+<script>carregarModuloGestor('/operacional/features/gestor/intervalo-refeicao-v20261202.js')</script>
+<script>carregarModuloGestor('/operacional/reports/relatorios-analiticos-v20261120.js')</script>
+<script>carregarModuloGestor('/operacional/reports/nucleo-v20261110-etapa4.js')</script>
+<script>carregarModuloGestor('/operacional/gestor/matriz-escala-v20261112.js')</script>
+<script>carregarModuloGestor('/operacional/gestor/seletor-periodo-v20261118.js')</script>
+<script>carregarModuloGestor('/operacional/gestor/colaboradores-v20261121.js')</script>
+<script>carregarModuloGestor('/operacional/gestor/visao-movel-v20261125.js')</script>
+<script>carregarModuloGestor('/operacional/gestor/layout-mobile-v20261203.js')</script>
 <script src="/ponto-offline-register.js" defer></script>
 <script>
 /* ============================================================================
@@ -2064,14 +2075,15 @@ function resetarScrollGestor(){const tela=$('tela-gestor');if(!tela)return;tela.
 function carregarTelaGestor(alvo,titulo,render){const id=++trocaGestor;$(alvo).innerHTML=`<section class="module-loading" role="status" aria-live="polite"><h3>${esc(titulo)}</h3><span>Carregando…</span><div class="module-loading-bar" aria-hidden="true"></div></section>`;resetarScrollGestor();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(id!==trocaGestor||$('tela-gestor').classList.contains('hidden'))return;render();resetarScrollGestor();}));}
 function pararRelogioGestor(){if(relogioGestor)clearInterval(relogioGestor);relogioGestor=null;}
 function mostrarCentralGestor(){
+  if(MODO_QUIOSQUE_LEVE)return;
   pararRelogioGestor();fecharMenuGestor(false);ABA='dash';atualizarMenuGestor('dash');
   $('gestor-body').classList.remove('hidden');$('gestor-hub').classList.remove('hidden');
   destruirSeletorPeriodoPainel();destruirSeletorPeriodoRelatorios();PAINEL_INTERVALO=periodoRapidoPainel(1);$('gestor-hub').innerHTML='<div class="exec-shell mv-overview">'+painelExecutivoHTML()+visaoMovelHTML()+painelDiaHTML()+'</div>';montarSeletorPeriodoPainel();
   $('gestor-body').innerHTML='';
-  atualizarPainelExecutivo();atualizarAvatarGestor();aplicarPeriodoPainel(PAINEL_INTERVALO);relogioGestor=setInterval(atualizarPainelExecutivo,30000);resetarScrollGestor();
+  atualizarPainelExecutivo();atualizarAvatarGestor();aplicarPeriodoPainel(PAINEL_INTERVALO);if(!MODO_QUIOSQUE_LEVE)relogioGestor=setInterval(atualizarPainelExecutivo,30000);resetarScrollGestor();
 }
 /* Visão geral, menu de avatar e barra inferior do gestor — somente leitura e navegação. */
-const VISAO_MOVEL=PontoProOperacional.obter('gestor.visaoMovel').criar({get,esc,isoOf,brOf,addDias,dow,toHHMM,atrasoDia:(...a)=>atrasoDia(...a),trabalhadoDia:(...a)=>trabalhadoDia(...a),ocorrenciasIntervalo:(...a)=>RELATORIOS_NUCLEO.ocorrenciasIntervalo(...a),previstoDia:(f,d)=>previstoDia(f,d),ocorrenciaDia:(p,d)=>ocorrenciaDia(p,d),batidasDia:(p,d)=>batidasDia(p,d),buscaNaEscala:(p,d)=>buscaNaEscala(p,d)});
+const VISAO_MOVEL=MODO_QUIOSQUE_LEVE?null:PontoProOperacional.obter('gestor.visaoMovel').criar({get,esc,isoOf,brOf,addDias,dow,toHHMM,atrasoDia:(...a)=>atrasoDia(...a),trabalhadoDia:(...a)=>trabalhadoDia(...a),ocorrenciasIntervalo:(...a)=>RELATORIOS_NUCLEO.ocorrenciasIntervalo(...a),previstoDia:(f,d)=>previstoDia(f,d),ocorrenciaDia:(p,d)=>ocorrenciaDia(p,d),batidasDia:(p,d)=>batidasDia(p,d),buscaNaEscala:(p,d)=>buscaNaEscala(p,d)});
 function alertasHojeGestor(){try{const hoje=hojeISO();return indicadoresDashboard(get('funcionarios',[]),hoje,getHoraOficial()).ocorrencias;}catch(e){return 0;}}
 function visaoMovelHTML(){try{const agora=getHoraOficial();return VISAO_MOVEL.html({hoje:hojeISO(),hora:agora.getHours(),nome:nomeGestorPainel().split(/\s+/)[0],alertas:alertasHojeGestor()});}catch(e){console.warn('Visão geral indisponível',e);return '';}}
 function contextoAvatarGestor(){const g=GERENCIADOR||{},l=LIC?.licenca,agora=getHoraOficial(),hoje=isoOf(agora),fila=new Set(CONTA?pendentes():[]);return {nome:nomeGestorPainel(),email:g.email||'',funcao:g.funcao||'Responsável pela empresa',plano:`Plano ${l?.plano||1} · ${maxFuncAtual()} colaboradores`,hoje,pendentes:get('batidas',[]).filter(b=>jornadaDe(b)===hoje&&fila.has(b.nsr)).length,linhas:NUCLEO_OPERACIONAL.calcularPainelDia(agora).linhas};}
@@ -2300,7 +2312,7 @@ function delFunc(i){const fs=get('funcionarios',[]);const f=fs[i];if(!f)return;i
 
 /* ============================== CÁLCULO — NÚCLEO ============================== */
 const NUCLEO_OPERACIONAL=PontoProOperacional.obter('domain.nucleo').criar({get:(k,d)=>get(k,d),funcPorPin:p=>funcPorPin(p),cargaEscala:c=>cargaEscala(c)});
-const PAINEL_EXECUTIVO=PontoProOperacional.obter('domain.painelExecutivo').criar({...NUCLEO_OPERACIONAL,addDias,toHHMM,toMin});
+const PAINEL_EXECUTIVO=MODO_QUIOSQUE_LEVE?null:PontoProOperacional.obter('domain.painelExecutivo').criar({...NUCLEO_OPERACIONAL,addDias,toHHMM,toMin});
 const feriadoDe=iso=>NUCLEO_OPERACIONAL.feriadoDe(iso);
 const buscaNaEscala=(pin,data)=>NUCLEO_OPERACIONAL.buscaNaEscala(pin,data);
 const trabalhadoDia=(f,bs)=>NUCLEO_OPERACIONAL.trabalhadoDia(f,bs);
@@ -2337,7 +2349,7 @@ function inicioSemana(iso){
 function reordenarJornada(pin,iso){const all=get('batidas',[]),bs=all.filter(b=>!b.excluida&&b.pin===pin&&jornadaDe(b)===iso).sort(ordemJornada),mud=[];
   bs.forEach((b,i)=>{const t=b.fonte==='MANUAL'&&b.jornadaManual&&TIPOS.includes(b.tipoManual)?b.tipoManual:TIPOS[i]||b.tipo;if(b.tipo!==t){b.tipo=t;mud.push(b.nsr);}});if(mud.length){set('batidas',all);mud.forEach(n=>filaPonto(n));}}
 /* Documentos da Etapa 4: um núcleo, aliases globais e nenhuma apuração duplicada. */
-const RELATORIOS_NUCLEO=PontoProOperacional.obter('reports.nucleo').criar({
+const RELATORIOS_NUCLEO=MODO_QUIOSQUE_LEVE?null:PontoProOperacional.obter('reports.nucleo').criar({
   get:(k,d)=>get(k,d),getConta:()=>CONTA,getGerenciador:()=>GERENCIADOR,getNtpOk:()=>NTP_OK,getSb:()=>sb,
   dadosFolha:(p,i,f)=>dadosFolha(p,i,f),resumoMensalFolha:d=>resumoMensalFolha(d),batidasDia:(p,d)=>batidasDia(p,d),funcPorPin:p=>funcPorPin(p),
   minutosTrabalhados:(b,f)=>minutosTrabalhados(b,f),difMin:(a,b)=>difMin(a,b),horarioEscala:(p,d)=>horarioEscala(p,d),dow,
@@ -2350,7 +2362,7 @@ const RELATORIOS_NUCLEO=PontoProOperacional.obter('reports.nucleo').criar({
   buscaNaEscala:(p,d)=>buscaNaEscala(p,d),celulaEscala:i=>celulaEscala(i),diasPeriodo:(i,f)=>diasPeriodo(i,f),logsParaBackup:()=>logsParaBackup()
 });
 function miniResumoFolha(d){return RELATORIOS_NUCLEO.miniResumoFolha(d);}
-const FOLHA_RODAPE=RELATORIOS_NUCLEO.FOLHA_RODAPE,FOLHA_CIENCIA=RELATORIOS_NUCLEO.FOLHA_CIENCIA;
+const FOLHA_RODAPE=RELATORIOS_NUCLEO?.FOLHA_RODAPE||'',FOLHA_CIENCIA=RELATORIOS_NUCLEO?.FOLHA_CIENCIA||'';
 function modeloEspelho(d){return RELATORIOS_NUCLEO.modeloEspelho(d);}
 function dadosCabecalhoFolha(f,ini,fim){return RELATORIOS_NUCLEO.dadosCabecalhoFolha(f,ini,fim);}
 function horarioTrabalhoFolha(){return RELATORIOS_NUCLEO.horarioTrabalhoFolha();}
@@ -2642,7 +2654,7 @@ async function salvarOcorrencia(){
  }catch(e){if($('oc-erro'))$('oc-erro').textContent='Não foi possível salvar. Confira o anexo e tente novamente.';}finally{if(btn)btn.disabled=false;}
 }
 document.addEventListener('keydown',e=>{const modal=$('modal-generico');if(!modal?.classList.contains('treatment-drawer')||modal.classList.contains('hidden'))return;if(e.key==='Escape'){e.preventDefault();fecharModal();window.__tratLote=null;}if(e.key==='Tab'){const items=[...modal.querySelectorAll('button,input,select,textarea')].filter(x=>!x.disabled&&x.getClientRects().length),first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});
-const MATRIZ_ESCALA=PontoProOperacional.obter('gestor.matrizEscala').criar({get,buscaNaEscala,previstoDia,inicioSemana,garantirLib,diasPeriodo,brOf,toHHMM,toast,pdfCabecalhoPadrao,pdfTabelaPadrao,pdfRodapesPadrao});
+const MATRIZ_ESCALA=MODO_QUIOSQUE_LEVE?null:PontoProOperacional.obter('gestor.matrizEscala').criar({get,buscaNaEscala,previstoDia,inicioSemana,garantirLib,diasPeriodo,brOf,toHHMM,toast,pdfCabecalhoPadrao,pdfTabelaPadrao,pdfRodapesPadrao});
 function registrarItemEscala(pin,dia,item,de,para){
  const f=funcPorPin(pin);if(!f)return 'Colaborador não encontrado.';
  if(item.tipo==='Folga Compensada'&&!NUCLEO_OPERACIONAL.compensacaoEscalaValida(item))return 'Informe motivo e gestor para a Folga Compensada.';
@@ -3013,7 +3025,7 @@ function desenharFaltas(res){
 }
 async function pdfDash(){return RELATORIOS_NUCLEO.pdfDash();}
 /* ============================== MÓDULO 4 — FOLHA MTE ============================== */
-const LEGENDA=RELATORIOS_NUCLEO.LEGENDA,preLegenda=f=>RELATORIOS_NUCLEO.preLegenda(f);
+const LEGENDA=RELATORIOS_NUCLEO?.LEGENDA||'',preLegenda=f=>RELATORIOS_NUCLEO.preLegenda(f);
 function identidadeDocumento(usuario){return RELATORIOS_NUCLEO.identidadeDocumento(usuario);}
 function cabecalhoDocumentoHTML(titulo,subtitulo=''){return RELATORIOS_NUCLEO.cabecalhoDocumentoHTML(titulo,subtitulo);}
 function rodapeDocumentoHTML(usuario){return RELATORIOS_NUCLEO.rodapeDocumentoHTML(usuario);}
@@ -3233,7 +3245,7 @@ function gerarAEJ(ini,fim){return RELATORIOS_NUCLEO.gerarAEJ(ini,fim);}
 async function atestadoTecnico(){return RELATORIOS_NUCLEO.atestadoTecnico();}
 async function pdfAtestadoTecnico(){return RELATORIOS_NUCLEO.pdfAtestadoTecnico();}
 /* ===================== MANUAL DO USUÁRIO ===================== */
-const MANUAL=RELATORIOS_NUCLEO.MANUAL;
+const MANUAL=RELATORIOS_NUCLEO?.MANUAL||[];
 function abrirManual(){
   const d=devCfg();
   const html=`<div style="text-align:center"><img src="${logoApp()}" style="width:240px;max-width:100%;height:160px;object-fit:contain"/><h2 style="margin:4px 0">Manual do Usuário — Ponto Pro Gestão</h2><div class="muted">Registro Eletrônico de Ponto • Portaria MTE 671/2021 • versão ${esc(d.versao)}</div></div>
@@ -3245,7 +3257,7 @@ async function manualPDF(){return RELATORIOS_NUCLEO.manualPDF();}
 </script>
 <script>
 /* ===================== EXTRAS: senha, e-mail com anexo, portal PDF, PINs, AFD, exclusão ===================== */
-const MESES=RELATORIOS_NUCLEO.MESES;
+const MESES=RELATORIOS_NUCLEO?.MESES||['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 
 function toggleSenha(){const i=$('l-senha');i.type=i.type==='password'?'text':'password';
   const t=i.type==='password';$('toggle-senha').innerHTML=t?ICO_OLHO:ICO_OLHO_FECHADO;
@@ -3254,7 +3266,7 @@ function toggleSenha(){const i=$('l-senha');i.type=i.type==='password'?'text':'p
 /* Envio de arquivo por e-mail.
    EMAIL_SERVICO_ATIVO=true quando existir o serviço 'send-pdf' (exige domínio próprio).
    Sem ele: compartilha o arquivo (Android/SUNMI abre Gmail com anexo) ou baixa + abre o e-mail. */
-const EMAIL_SERVICO_ATIVO=RELATORIOS_NUCLEO.EMAIL_SERVICO_ATIVO;
+const EMAIL_SERVICO_ATIVO=RELATORIOS_NUCLEO?.EMAIL_SERVICO_ATIVO||false;
 async function enviarArquivoPorEmail(opcoes){return RELATORIOS_NUCLEO.enviarArquivoPorEmail(opcoes);}
 async function baixarFolhaPortal(pin){return RELATORIOS_NUCLEO.baixarFolhaPortal(pin);}
 /* Portal: link mensal seguro; a implementação fica em portal.colaborador. */
@@ -3466,6 +3478,6 @@ function abaAssinatura(){
 /* Administração de clientes, cobrança e página comercial: somente na área protegida /admin. */
 </script>
 
-<script>PontoProOperacional.obter('gestor.colaboradores').iniciar(()=>get('funcionarios',[]));</script>
+<script>if(!MODO_QUIOSQUE_LEVE)PontoProOperacional.obter('gestor.colaboradores').iniciar(()=>get('funcionarios',[]));</script>
 </body>
 </html>
