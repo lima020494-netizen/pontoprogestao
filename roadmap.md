@@ -1,5 +1,10 @@
 # Roadmap
 
+## Impressão Sunmi D2 mini no APK — publicação autorizada
+- [x] Ponte nativa compatível com a página pública já carregada pelo APK (`printerInit`, `printText`, `lineWrap`) e com `printLines` da versão atual; reconexão do serviço incluída.
+- [x] Geração Android temporária e idempotência validadas; 355 testes e build verdes. Página pública confirmada com `printLines` e acesso à ponte do WebView; publicação autorizada por Henrique.
+- [ ] Impressão física depende de teste na Sunmi D2 mini; a página publicada atualiza o APK instalado ao reabrir, e o reforço nativo entra no próximo APK gerado.
+
 ## Notificações exclusivamente do dia atual — prévia
 - [x] Filtrar avisos e contagem da fila pelo dia atual da empresa, sem alterar a associação fiscal de jornadas noturnas; avisos não seguem filtros de relatórios.
 - [x] 354 testes aprovados; celular com dados fictícios confirmou aviso exclusivo de 03/12 e remoção ao virar para 04/12, mantendo oito batidas intactas e sem erros. Cache atualizado; sessão real continua indisponível, sem publicar.

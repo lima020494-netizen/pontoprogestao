@@ -26,34 +26,67 @@ import com.sunmi.peripheral.printer.InnerPrinterManager;
 import com.sunmi.peripheral.printer.SunmiPrinterService;
 
 public class SunmiPrinterBridge {{
+  private final Context context;
   private volatile SunmiPrinterService service;
+  private volatile boolean binding;
 
   public SunmiPrinterBridge(Context ctx) {{
+    context = ctx.getApplicationContext();
+    bindService();
+  }}
+
+  private synchronized void bindService() {{
+    if (service != null || binding) return;
+    binding = true;
     try {{
-      InnerPrinterManager.getInstance().bindService(ctx.getApplicationContext(), new InnerPrinterCallback() {{
-        @Override protected void onConnected(SunmiPrinterService s) {{ service = s; }}
-        @Override protected void onDisconnected() {{ service = null; }}
+      InnerPrinterManager.getInstance().bindService(context, new InnerPrinterCallback() {{
+        @Override protected void onConnected(SunmiPrinterService s) {{ service = s; binding = false; }}
+        @Override protected void onDisconnected() {{ service = null; binding = false; }}
       }});
-    }} catch (Exception ignored) {{ service = null; }}
+    }} catch (Exception ignored) {{ service = null; binding = false; }}
+  }}
+
+  private SunmiPrinterService readyService() {{
+    bindService();
+    SunmiPrinterService s = service;
+    try {{ return s != null && s.updatePrinterState() == 1 ? s : null; }}
+    catch (Exception e) {{ return null; }}
   }}
 
   /** True only when the built-in printer is bound and reports a normal state (1). */
-  @JavascriptInterface public boolean isReady() {{
-    try {{ return service != null && service.updatePrinterState() == 1; }} catch (Exception e) {{ return false; }}
-  }}
+  @JavascriptInterface public boolean isReady() {{ return readyService() != null; }}
 
-  /** Prints the receipt lines (separated by \\n). Returns false so the page can fall back. */
-  @JavascriptInterface public boolean printLines(String text) {{
-    SunmiPrinterService s = service;
+  /** Prints the whole receipt atomically for the current hosted page. */
+  @JavascriptInterface public synchronized boolean printLines(String text) {{
+    SunmiPrinterService s = readyService();
     if (s == null) return false;
     try {{
-      if (s.updatePrinterState() != 1) return false;
       s.printerInit(null);
       s.setAlignment(1, null);
       s.printText(text + "\\n", null);
       s.lineWrap(3, null);
       return true;
     }} catch (Exception e) {{ return false; }}
+  }}
+
+  /* Compatibility with the public page already loaded by existing APKs.
+     That page calls printerInit(), printText() for each line and lineWrap(). */
+  @JavascriptInterface public boolean printerInit() {{
+    SunmiPrinterService s = readyService();
+    if (s == null) return false;
+    try {{ s.printerInit(null); return true; }} catch (Exception e) {{ return false; }}
+  }}
+
+  @JavascriptInterface public boolean printText(String text) {{
+    SunmiPrinterService s = readyService();
+    if (s == null) return false;
+    try {{ s.printText(text, null); return true; }} catch (Exception e) {{ return false; }}
+  }}
+
+  @JavascriptInterface public boolean lineWrap(int lines) {{
+    SunmiPrinterService s = readyService();
+    if (s == null) return false;
+    try {{ s.lineWrap(lines, null); return true; }} catch (Exception e) {{ return false; }}
   }}
 }}
 ''')

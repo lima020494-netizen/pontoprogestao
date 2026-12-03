@@ -5,6 +5,7 @@ import kioskConfig from '../../capacitor.config.ts';
 import gestorConfig from '../../capacitor.gestor.config.ts';
 
 const workflow = readFileSync('.github/workflows/build-apk.yml', 'utf8');
+const sunmiScript = readFileSync('scripts/configure-sunmi-printer.py', 'utf8');
 
 test('Android separa Quiosque e Gestor com IDs e destinos HTTPS corretos', () => {
   assert.equal(kioskConfig.appId, 'com.pontoprogestao.app');
@@ -22,6 +23,15 @@ test('automação gera os dois APKs, limita RawBT ao Quiosque e preserva seu dow
   assert.match(workflow, /cp "\$CAPACITOR_CONFIG" capacitor\.config\.ts/);
   assert.match(workflow, /cp release\/PontoPro-Quiosque\.apk release\/Ponto-pro-gestao\.apk/);
   assert.match(workflow, /release\/PontoPro-Quiosque\.apk\s+release\/PontoPro-Gestor\.apk\s+release\/Ponto-pro-gestao\.apk/);
+});
+
+test('ponte Sunmi atende a página publicada e a prévia sem depender do RawBT', () => {
+  for (const method of ['printLines(String text)', 'printerInit()', 'printText(String text)', 'lineWrap(int lines)']) {
+    assert.ok(sunmiScript.includes(`@JavascriptInterface public`) && sunmiScript.includes(method), `método ausente: ${method}`);
+  }
+  assert.match(sunmiScript, /s\.printText\(text \+ "\\\\n", null\);/);
+  assert.match(sunmiScript, /if \(s == null\) return false;/);
+  assert.match(sunmiScript, /private synchronized void bindService\(\)/);
 });
 
 test('cada variante Android usa seu próprio ícone nos cinco mipmaps', () => {
