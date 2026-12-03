@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "Config publica de cobranca" ON public.app_config;
+CREATE POLICY "Config publica limitada" ON public.app_config FOR SELECT TO anon, authenticated USING (chave IN ('planos','conheca','dev_info'));
