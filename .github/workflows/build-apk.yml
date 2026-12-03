@@ -54,6 +54,10 @@ jobs:
               path.write_text(source)
           PY
 
+      - name: Impressora integrada Sunmi (SDK oficial) somente no Quiosque
+        if: matrix.variant == 'quiosque'
+        run: python3 scripts/configure-sunmi-printer.py
+
       - name: Aplicar icone da variante nos mipmaps Android
         env:
           ICON_FILE: ${{ matrix.icon }}

@@ -1704,7 +1704,11 @@ async function imprimirComprovante(b,manual=false){
   /* Cascata: 1 Sunmi nativo · 2 RawBT Android · 3 Bluetooth BLE · 4 manual.
      Batida automática NUNCA abre window.print(); navegador só sob ação explícita (manual=true). */
   const sunmi=sunmiNativo();
-  if(sunmi){
+  if(sunmi&&typeof sunmi.printLines==='function'){
+    /* SDK oficial Sunmi no APK do Quiosque: só conta como impresso quando a impressora confirma. */
+    try{if(sunmi.printLines(linhas.join('\n'))===true)return toast('Comprovante enviado à impressora integrada.',2000);}
+    catch(err){console.warn('Sunmi SDK falhou',err);}
+  }else if(sunmi){
     try{
       if(sunmi.printerInit) sunmi.printerInit();
       const metodo=sunmi.printOriginalText?'printOriginalText':sunmi.printText?'printText':sunmi.printString?'printString':null;
@@ -1717,13 +1721,16 @@ async function imprimirComprovante(b,manual=false){
   if(rawbtAtivo()&&imprimirRawBT(linhas)) return;
   if(BT_IMPRESSORA.caracteristica){try{await imprimirBluetooth(linhas);return toast('Comprovante enviado à impressora Bluetooth.',2000);}catch(e){console.warn('BLE falhou',e);}}
   if(manual) return imprimirNavegador();
+  const fEmail=(funcPorPin(b.pin)||{}).email;
+  if(fEmail){toast('Sem impressora — abrindo o comprovante por e-mail.',2500);return emailComprovante(b.nsr);}
   toast('Sem impressora conectada — ponto registrado. Reimprima pelo histórico se precisar.',2000);
 }
 function sunmiNativo(){
-  const w=window;return w.SunmiPrinter||w.woyouService||w.sunmiPrinterService||w.AndroidBridge||null;
+  const w=window;let t=null;try{t=window.top;t.document;}catch(e){t=null;}
+  return w.SunmiPrinter||(t&&t.SunmiPrinter)||w.woyouService||w.sunmiPrinterService||w.AndroidBridge||null;
 }
 function modoImpressao(){
-  if(sunmiNativo()) return 'sunmi';
+  const sn=sunmiNativo();if(sn&&(typeof sn.isReady!=='function'||sn.isReady())) return 'sunmi';
   if(rawbtAtivo()) return 'rawbt';
   if(BT_IMPRESSORA.caracteristica) return 'bluetooth';
   return 'manual';

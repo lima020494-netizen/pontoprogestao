@@ -39,7 +39,7 @@
 - Manager kiosk links and QR contain only the same-origin /quiosque URL, never account identifiers or credentials; opening another device still requires the existing company sign-in.
 - Manager limits follow plans; hidden reserves never count.
 - Accountant closing excludes open/future absences without altering PDF calculations.
-- Capacitor hosts HTTPS /quiosque; no native printer bridge.
+- Capacitor hosts HTTPS /quiosque; the kiosk APK alone injects window.SunmiPrinter (official Sunmi SDK via scripts/configure-sunmi-printer.py) and counts a print only when printLines returns true. Why: D2 mini prints without RawBT; other devices fall back.
 - Text over dark navy surfaces must be declared with ID-scoped specificity (e.g. `#gestor-body td.dept-head`) so the shared `#gestor-body td/label` color defaults cannot darken it; contrast.test.ts locks every dark surface to AA.
 - Stable reads use account-scoped expiring IndexedDB; auth/punches never use it and audit paginates. data.nucleo composes versioned modules; the shell owns auth/client and aliases, preserving offline sync. Daily control uses loaded data and shared calculations; only pre-06:00 overnight review backfills yesterday, never recurring cloud polling.
 - Linked managers: gestor_vinculos (trigger-synced from "gerenciadores", max 4, owner-only) + conta_gestor() in isolamento_conta; license uses linked account. Why: own credentials, no shared PIN, DB-enforced.

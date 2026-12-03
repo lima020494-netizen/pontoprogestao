@@ -113,13 +113,13 @@ test('stage 7: every legacy kiosk handler delegates once and inline handlers are
 test('stage 7: fiscal punch and receipt engines remain byte-for-byte unchanged',()=>{
   const digest=(start:string,end:string)=>createHash('sha256').update(html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)+start.length))).digest('hex');
   assert.equal(digest('async function registrarPonto(){','function confirmacaoRapida(f,b){'),'cf200bc8a1abd45822255204cd7aaa5a383de396fb7b195ddf9fbf1813dc7da6');
-  assert.equal(digest('/* ============================== COMPROVANTE TÉRMICO','/* ============================== PIN GESTOR / PORTAL'),'786ef29a28a5b0fd30bbd981975d5720c906424390c09e1585b51839b2f5583d');
+  assert.equal(digest('/* ============================== COMPROVANTE TÉRMICO','/* ============================== PIN GESTOR / PORTAL'),'2dcdfdef74851fc8eb966f04cce52031c55002b88da6c0f7e3c7a23fe2bc0454');
   assert.doesNotMatch(source,/\bregistrarPonto\s*\(|\bproximoNSR\s*\(|\bfilaAdd\s*\(|\bfilaPonto\s*\(|\bnuvemPush\s*\(|\bsincronizarPendentes\s*\(|\blocalStorage\b|\bindexedDB\b|\bfetch\s*\(|\bsetInterval\s*\(|\bimprimirComprovante\s*\(/);
 });
 
 test('stage 7: kiosk module is cached atomically without APIs, auth or company data',()=>{
   const sw=readFileSync('public/ponto-offline-sw.js','utf8');
-  assert.match(sw,/ponto-static-20261203-rawbt-apk-v1/);assert.ok(sw.includes(`'/${path}'`));
+  assert.match(sw,/ponto-static-20261203-sunmi-sdk-v1/);assert.ok(sw.includes(`'/${path}'`));
   const assets=sw.slice(sw.indexOf('const ASSETS'),sw.indexOf('self.addEventListener'));
   assert.doesNotMatch(assets,/\/api\/|\/rest\/|\/auth\/|pontos_pendentes/);
 });
