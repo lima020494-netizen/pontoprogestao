@@ -1297,7 +1297,7 @@ function seletorVinculoHTML(){
 function cardVinculoHTML(){
   if(!VINCULO.master||EMAIL_SESSAO!==VINCULO.master) return '';
   const l=LIC||licCache(VINCULO.master),p=l?.licenca?.plano||1,lim=Number(planosCfg(l)[p]?.empresas)||Math.min(3,Math.max(1,p)),cabe=VINCULO.empresas.length+1<lim;
-  return `<div class="card"><h3>Empresas vinculadas — ${VINCULO.empresas.length+1} de ${lim}</h3><p class="muted">Cada empresa tem CNPJ, colaboradores, escalas, banco de horas e numeração (NSR) próprios, e segue a licença desta conta master. Troque de empresa pelo menu. O Quiosque de cada empresa entra com o e-mail e a senha dela.</p>
+  return `<div class="card" id="card-vinculo"><h3>Empresas vinculadas — ${VINCULO.empresas.length+1} de ${lim}</h3><p class="muted">Cada empresa tem CNPJ, colaboradores, escalas, banco de horas e numeração (NSR) próprios, e segue a licença desta conta master. Troque de empresa pelo menu. O Quiosque de cada empresa entra com o e-mail e a senha dela.</p>
     <div>${VINCULO.empresas.map(v=>`<div class="row"><b>${esc(v.nome)}</b> <span class="muted">${esc(v.cnpj)} · ${esc(v.email)}</span></div>`).join('')||'<p class="muted">Nenhuma empresa vinculada.</p>'}</div>
     ${cabe?`<div class="hr"></div><div class="grid g2"><div><label>Razão social *</label><input id="vn-nome"/></div><div><label>CNPJ *</label><input id="vn-cnpj" inputmode="numeric"/></div><div><label>E-mail de acesso da empresa *</label><input id="vn-email" type="email" autocomplete="off"/></div><div><label>Senha de acesso (mín. 6) *</label><input id="vn-senha" type="password" autocomplete="new-password"/></div></div><div id="vn-msg"></div><button class="btn" style="margin-top:10px" onclick="criarEmpresaVinculo()">+ Vincular nova empresa</button>`:`<p class="muted">O plano atual não permite mais empresas no vínculo. Para incluir mais, fale com o suporte sobre o upgrade.</p>`}</div>`;
 }
@@ -2183,7 +2183,7 @@ function organizarEmpresaAbas(b){
   let alvo=geral;kids.forEach(n=>{if(n===hr)alvo=jor;if(n===logoLbl)alvo=geral;if(n.nodeType===1&&(n.id==='e-msg'||n.tagName==='BUTTON'))return;if(n.nodeType===1&&n.tagName==='H3')return;alvo.appendChild(n);});
   const dsr=$('e-dsr')?.parentNode;if(dsr)jor.insertBefore(dsr,jor.children[1]);
   qui.insertAdjacentHTML('beforeend',`<div class="emp-link-card"><span aria-hidden="true">🖥️</span><div><strong>Aplicativos & Acessos</strong><p class="muted">Terminal Quiosque: link, QR Code, impressora e download do aplicativo Android.</p></div><button type="button" class="btn" onclick="navegarGestor('kiosk')">Abrir configurações</button></div>`);
-  if(cGer)seg.appendChild(cGer);if(cConta)seg.appendChild(cConta);
+  const cVin=$('card-vinculo');if(cVin)geral.appendChild(cVin);if(cGer)seg.appendChild(cGer);if(cConta)seg.appendChild(cConta);
   const msg=$('e-msg'),btn=c1.querySelector('button[onclick="salvarEmpregador()"]');
   const bar=document.createElement('div');bar.className='emp-savebar';if(msg)bar.appendChild(msg);if(btn){btn.className='btn';btn.style.marginTop='0';btn.textContent='Salvar alterações';bar.appendChild(btn);}
   const tabs=[['geral','Dados Gerais'],['jor','Jornada & Horas Extras'],['qui','Quiosque & Dispositivos'],['seg','Segurança']];
