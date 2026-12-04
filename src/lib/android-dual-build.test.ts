@@ -30,7 +30,8 @@ test('ponte Sunmi atende a página publicada e a prévia sem depender do RawBT',
     assert.ok(sunmiScript.includes(`@JavascriptInterface public`) && sunmiScript.includes(method), `método ausente: ${method}`);
   }
   assert.match(sunmiScript, /s\.printText\(text \+ "\\\\n", null\);/);
-  assert.match(sunmiScript, /if \(s == null\) return false;/);
+  assert.match(sunmiScript, /if \(s == null\) return iposPrint\(text \+ "\\\\n", 120\);/);
+  assert.match(sunmiScript, /if \(p == null\) return false;/);
   assert.match(sunmiScript, /private synchronized void bindService\(\)/);
 });
 
