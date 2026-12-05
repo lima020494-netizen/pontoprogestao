@@ -114,7 +114,7 @@ th,td{border:1px solid var(--line);padding:6px 7px;text-align:left;vertical-alig
 th{background:#eef2f9;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;color:#3b4a66}
 .tbl-wrap{overflow:auto;-webkit-overflow-scrolling:touch}
 .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;color:#fff}
-.t-falta{background:var(--red)}.t-feriado{background:var(--orange)}.t-folga{background:var(--blue)}
+.t-pendente{background:#64748b}.t-falta{background:var(--red)}.t-feriado{background:var(--orange)}.t-folga{background:var(--blue)}
 .t-deslig{background:var(--gray)}.t-afast{background:var(--occ-afast)}.t-ferias{background:var(--occ-ferias)}.t-atraso{background:var(--occ-atraso)}
 .muted{color:var(--muted);font-size:12.5px}
 .hr{height:1px;background:var(--line);margin:12px 0}
@@ -1907,7 +1907,7 @@ function carregarScriptPortal(src){return new Promise((ok,erro)=>{const s=docume
 function prepararPortalLeve(){
   if(!portalLevePronto)portalLevePronto=(async()=>{
     for(const src of PORTAL_LEVE_SCRIPTS)await carregarScriptPortal(src);
-    NUCLEO_OPERACIONAL=PontoProOperacional.obter('domain.nucleo').criar({get:(k,d)=>get(k,d),funcPorPin:p=>funcPorPin(p),cargaEscala:c=>cargaEscala(c)});
+    NUCLEO_OPERACIONAL=PontoProOperacional.obter('domain.nucleo').criar({get:(k,d)=>get(k,d),funcPorPin:p=>funcPorPin(p),cargaEscala:c=>cargaEscala(c),agora:()=>getHoraOficial()});
     RELATORIOS_NUCLEO=criarRelatoriosNucleo();
   })().catch(e=>{portalLevePronto=null;throw e;});
   return portalLevePronto;
@@ -2399,7 +2399,7 @@ function salvarFunc(i){
 function delFunc(i){const fs=get('funcionarios',[]);const f=fs[i];if(!f)return;if(!confirm('Excluir o colaborador '+f.nome+'?\n\nA ficha, o PIN e a escala dele saem da lista. As batidas já registradas ficam guardadas no histórico.\n\nEsta ação não pode ser desfeita.'))return;log(`Excluiu empregado ${fs[i].nome}`);fs.splice(i,1);set('funcionarios',fs);abaFunc();}
 
 /* ============================== CÁLCULO — NÚCLEO ============================== */
-let NUCLEO_OPERACIONAL=PontoProOperacional.obter('domain.nucleo').criar({get:(k,d)=>get(k,d),funcPorPin:p=>funcPorPin(p),cargaEscala:c=>cargaEscala(c)});
+let NUCLEO_OPERACIONAL=PontoProOperacional.obter('domain.nucleo').criar({get:(k,d)=>get(k,d),funcPorPin:p=>funcPorPin(p),cargaEscala:c=>cargaEscala(c),agora:()=>getHoraOficial()});
 const PAINEL_EXECUTIVO=MODO_QUIOSQUE_LEVE?null:PontoProOperacional.obter('domain.painelExecutivo').criar({...NUCLEO_OPERACIONAL,addDias,toHHMM,toMin});
 const feriadoDe=iso=>NUCLEO_OPERACIONAL.feriadoDe(iso);
 const buscaNaEscala=(pin,data)=>NUCLEO_OPERACIONAL.buscaNaEscala(pin,data);

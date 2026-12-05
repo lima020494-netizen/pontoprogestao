@@ -43,8 +43,19 @@
       let at = S.toMin(ent.hora) - S.toMin(inicio); if (at < -720) at += 1440; else if (at > 720) at -= 1440;
       return at > 10 ? at : 0;
     }
+    /* Dia atual/futuro (America/Belem) ainda sem jornada fechada: pendente, nunca falta nem débito. */
+    function hojeCivil() {
+      if (typeof S.agora !== 'function') return typeof S.hojeISO === 'function' ? S.hojeISO() : '';
+      const d = S.agora(); if (!d || typeof d.getTime !== 'function' || isNaN(d.getTime())) return '';
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Belem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    }
+    function diaEmAndamento(pin, data, bs) {
+      const hoje = hojeCivil(); if (!hoje || data < hoje) return false;
+      const b = bs || S.batidasDia(pin, data); return !b.length || b.length % 2 === 1;
+    }
     function movimentoBancoDia(pin, data, prev, trab, atraso = 0) {
       const oc = S.ocorrenciaDia(pin, data), regra = S.regraOcorrencia(oc?.tipo), e = S.get('empregador', {}) || {};
+      if (!oc?.tipo && prev > 0 && diaEmAndamento(pin, data)) return { ...regra, emAndamento: true, saldo: 0, faltantes: 0 };
       const compensada = S.compensacaoEscala(pin, data);
       if (compensada && !regra.abonado && !regra.externo && !regra.falta && !regra.suspensao) {
         return { ...regra, compensacao: true, etiqueta: 'FOLGA COMPENSATÓRIA (ESCALA)',
@@ -89,6 +100,7 @@
           if (ocorr.tipo === 'Falta' || movimento.suspensao) { tot.faltas++; tot.faltasInj++; }
           else tot.folgas++;
         }
+        if (movimento.emAndamento && !oc) { oc = bs.length ? 'JORNADA EM ANDAMENTO' : d > hojeCivil() ? 'DIA FUTURO' : 'DIA EM ANDAMENTO'; cls = 't-pendente'; }
         if (!bs.length && prev > 0 && (!oc || oc === 'FERIADO')) { oc = 'FALTA'; cls = 't-falta'; tot.faltas++; tot.faltasInj++; }
         if (!oc && !bs.length && prev === 0) { oc = 'FOLGA'; cls = 't-folga'; tot.folgas++; }
         if (atrasoMin > 0) tot.atrasos++;
@@ -176,7 +188,7 @@
       return { l, bs, oc, compensada, st };
     }
 
-    return { batidasDia, paresBatidas, difMin, minutosTrabalhados, calculaNoturna, trabalhadoDia, trabalhoApuradoDia, descontoDsrDia, atrasoDia, movimentoBancoDia, dadosFolha, resumoMensalFolha, calcBanco, classificacaoTratamento, triagemTratamentoDia };
+    return { diaEmAndamento, batidasDia, paresBatidas, difMin, minutosTrabalhados, calculaNoturna, trabalhadoDia, trabalhoApuradoDia, descontoDsrDia, atrasoDia, movimentoBancoDia, dadosFolha, resumoMensalFolha, calcBanco, classificacaoTratamento, triagemTratamentoDia };
   }
 
   namespace.definir('domain.banco', Object.freeze({ criar }));
