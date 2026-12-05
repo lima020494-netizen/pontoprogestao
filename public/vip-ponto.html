@@ -1317,6 +1317,8 @@ async function carregarVinculo(email){
   try{const {data,error}=await sb.from('empresa_vinculos').select('email_vinculada,nome,cnpj').eq('email_master',email).order('created_at');if(!error){lista=data||[];localStorage.setItem('vip:vinculos:'+email,JSON.stringify(lista));}}catch(e){}
   if(!lista){try{lista=JSON.parse(localStorage.getItem('vip:vinculos:'+email)||'[]');}catch(e){lista=[];}}
   VINCULO={master:email,empresas:lista.map(v=>({email:String(v.email_vinculada).toLowerCase(),nome:v.nome||v.email_vinculada,cnpj:v.cnpj||''}))};
+  VINCULO.nomeMaster=localStorage.getItem('vip:vinculo-nome-master:'+email)||'';
+  if(lista.length){try{const {data}=await sb.from('empregador').select('dados').eq('email_dono',email).maybeSingle();const d=data&&data.dados||{};const n=String(d.fantasia||d.razao||'').trim();if(n){VINCULO.nomeMaster=n;localStorage.setItem('vip:vinculo-nome-master:'+email,n);}}catch(e){}}
   const ativa=localStorage.getItem('vip:empresa-ativa:'+email);
   return VINCULO.empresas.some(v=>v.email===ativa)?ativa:email;
 }
@@ -1327,8 +1329,9 @@ function trocarEmpresaVinculo(conta){
 }
 function seletorVinculoHTML(){
   if(!VINCULO.master||!VINCULO.empresas.length) return '';
-  const nomeMaster=(CONTA===VINCULO.master?(get('empregador',{})||{}).razao:'')||'Empresa master';
-  const ops=[{email:VINCULO.master,nome:nomeMaster+' (master)'},...VINCULO.empresas];
+  const emp=CONTA===VINCULO.master?(get('empregador',{})||{}):{};
+  const nomeMaster=String(emp.fantasia||emp.razao||VINCULO.nomeMaster||'').trim()||VINCULO.master;
+  const ops=[{email:VINCULO.master,nome:nomeMaster+' (titular)'},...VINCULO.empresas];
   return `<div class="drawer-group"><label class="drawer-section-label" for="sel-empresa-vinculo">Empresa</label><select id="sel-empresa-vinculo" onchange="trocarEmpresaVinculo(this.value)" style="width:100%">${ops.map(o=>`<option value="${esc(o.email)}" ${o.email===CONTA?'selected':''}>${esc(o.nome)}</option>`).join('')}</select></div>`;
 }
 function cardVinculoHTML(){
