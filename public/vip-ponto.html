@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<style>html.troca-empresa,html.troca-empresa body{background:#03446C}html.troca-empresa::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483646;background:url(/__l5e/assets-v1/ae7e3efd-d652-475f-b72c-6700a3abee4c/ponto-pro-gestao-logo-v20261118.png) center calc(50% - 46px)/96px no-repeat,radial-gradient(circle 62px at 50% calc(50% - 46px),#fff 97%,transparent 100%) #03446C}html.troca-empresa::after{content:attr(data-troca);position:fixed;left:16px;right:16px;top:calc(50% + 22px);z-index:2147483647;text-align:center;color:#fff;font:700 17px/1.35 system-ui,sans-serif}</style>
+<script>try{var __t=sessionStorage.getItem('vip:troca-empresa');if(__t){var __d=JSON.parse(__t);if(Date.now()-__d.em<30000){var __h=document.documentElement;__h.className+=' troca-empresa';__h.setAttribute('data-troca','Abrindo '+(__d.nome||'empresa')+'…');setTimeout(function(){__h.classList.remove('troca-empresa');sessionStorage.removeItem('vip:troca-empresa');},20000);}else sessionStorage.removeItem('vip:troca-empresa');}}catch(e){}
+function fimTrocaEmpresa(){try{sessionStorage.removeItem('vip:troca-empresa');}catch(e){}document.documentElement.classList.remove('troca-empresa');}</script>
 <title>Ponto Pro Gestão — Registro Eletrônico de Ponto (Portaria MTE 671/2021)</title>
 <link rel="icon" href="/favicon-v20261118.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v20261118.png" />
@@ -1325,6 +1328,9 @@ async function carregarVinculo(email){
 function trocarEmpresaVinculo(conta){
   if(!VINCULO.master) return;
   const ok=conta===VINCULO.master||VINCULO.empresas.some(v=>v.email===conta); if(!ok||conta===CONTA) return;
+  const nome=conta===VINCULO.master?(VINCULO.nomeMaster||((get('empregador',{})||{}).fantasia)||'empresa titular'):(VINCULO.empresas.find(v=>v.email===conta)||{}).nome;
+  try{sessionStorage.setItem('vip:troca-empresa',JSON.stringify({nome:nome||'empresa',em:Date.now()}));}catch(e){}
+  const h=document.documentElement;h.setAttribute('data-troca','Abrindo '+(nome||'empresa')+'…');h.classList.add('troca-empresa');
   localStorage.setItem('vip:empresa-ativa:'+VINCULO.master,conta); location.reload();
 }
 function seletorVinculoHTML(){
@@ -1945,6 +1951,7 @@ function abrirGestor(){
   if(!MODO_GESTOR||!CONTA||!GERENCIADOR)return;
   $('gestor-bloqueio').classList.add('hidden');
   $('tela-gestor').classList.remove('hidden');
+  setTimeout(fimTrocaEmpresa,250);
   const e=get('empregador',{})||{}, estado=LIC?.licenca?.estado||'ativo';
   $('gestor-quem').textContent=`${GERENCIADOR.nome} · ${GERENCIADOR.funcao}`;
   $('gestor-empresa').textContent=e.fantasia||e.razao||'Ponto Pro Gestão';
