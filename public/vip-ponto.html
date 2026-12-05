@@ -1083,6 +1083,43 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
 .quiosque-leve *,.quiosque-leve *::before,.quiosque-leve *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 .quiosque-leve .modal,.quiosque-leve .inner,.quiosque-leve .kiosk-shell{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .quiosque-leve .login-manual-link{display:none!important}
+/* Quiosque estreito: tudo cabe sem rolagem, Registrar sempre visivel */
+@media(max-width:760px){
+ #tela-home{overflow:hidden!important}
+ #tela-ponto.kiosk-shell{height:100dvh;min-height:0!important;overflow:hidden!important}
+ #tela-ponto .kiosk-entry-clock,#tela-ponto .kiosk-status-wrap,#tela-ponto .kiosk-pin-wrap,#tela-ponto .kiosk-history-wrap,#tela-ponto .kiosk-register-wrap{flex:0 0 auto}
+ #tela-ponto .kiosk-keys-wrap{flex:1 1 0;min-height:120px;display:flex;flex-direction:column}
+ #tela-ponto .kiosk-keys-wrap .keys{flex:1 1 auto;grid-auto-rows:1fr;margin-top:6px!important;min-height:0}
+ #tela-ponto .kiosk-keys-wrap .key{height:auto!important;min-height:30px;max-height:64px}
+ #tela-ponto .kiosk-register-wrap{padding-bottom:env(safe-area-inset-bottom)}
+ #tela-ponto #status-impressora:empty{display:none}
+ #tela-ponto #status-impressora{margin-top:3px!important;font-size:11px}
+}
+@media(max-width:760px) and (max-height:760px){
+ #tela-ponto.kiosk-shell{padding-top:52px}
+ #tela-ponto #relogio-kiosk{font-size:38px;line-height:1.05}
+ #tela-ponto #data-kiosk{font-size:12px;margin:1px 0}
+ #tela-ponto .status-ntp{font-size:10px;margin:1px 0;padding:2px 6px}
+ #tela-ponto .pin-display{margin:4px auto;padding:4px;gap:8px}
+ #tela-ponto .pin-dot{height:38px;width:38px;font-size:26px}
+ #tela-ponto #nome-func{font-size:15px;margin:2px 0}
+ #tela-ponto .kiosk-day{padding:3px 6px}
+ #tela-ponto .kiosk-day-head{margin-bottom:2px}
+ #tela-ponto .kiosk-marks{min-height:26px;padding:2px 6px}
+ #tela-ponto .kiosk-mark{font-size:14px}
+ #tela-ponto .kiosk-day-actions{margin-top:3px}
+ #tela-ponto .kiosk-day-actions .btn{padding:3px 8px}
+ #tela-ponto .keys{gap:5px}
+ #tela-ponto .key{font-size:20px;border-radius:9px}
+ #tela-ponto #btn-bater{margin-top:5px;padding:9px;font-size:18px}
+}
+@media(max-width:760px) and (max-height:600px){
+ #tela-ponto.kiosk-shell{padding-top:46px}
+ #tela-ponto #relogio-kiosk{font-size:30px}
+ #tela-ponto #data-kiosk,#tela-ponto .kiosk-status-wrap{display:none}
+ #tela-ponto .pin-dot{height:32px;width:32px;font-size:22px}
+ #tela-ponto .kiosk-day-date{display:none}
+}
 </style>
 <script>if(!MODO_QUIOSQUE_LEVE)document.write('<link rel="stylesheet" href="/operacional/gestor/layout-mobile-v20261203.css"/>');</script>
 </head>
