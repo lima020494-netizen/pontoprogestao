@@ -2,8 +2,8 @@
 
 ## Etapa 1 — Quiosque estável e domingo (prévia, sem publicar)
 - [x] Teclado compacto desde o início e cartão reservado; cinco telas de 320×480 a 720×1280 mantêm teclado/Registrar imóveis ao digitar e limpar o PIN, sem rolagem. 376 testes verdes; verificação com dados fictícios isolados (sessão real indisponível).
-- [ ] Aplicar fator de domingo somente sem DSR em outro dia da mesma semana na escala; manter feriados e conferir banco retroativo com testes verdes.
-- [ ] Conferir regressão e build da prévia, sem publicar.
+- [x] Fator de domingo condicionado à ausência de DSR explícito em outro dia da mesma semana do colaborador (início configurado, segunda por padrão). Feriados preservados; Tratamento usa a mesma decisão do banco. 13 novos cenários cobrem retroativo, virada de mês, outros colaboradores, semanas adjacentes, fator 1 e carga prevista.
+- [x] 389 testes aprovados e build OK. Extrato em tela e após recarga offline: domingo com DSR +08:00, domingo sem DSR +16:00, retroativo +08:00 e acumulado +24:00; feriado continua +16:00. Dados fictícios isolados; conta real e terminal físico indisponíveis. Nada publicado; regras protegidas preservadas.
 
 ## Vínculo de empresas — prévia, sem publicar
 - [x] Tabela de vínculos e acesso da master às empresas vinculadas (gestores presos à própria empresa).
