@@ -1,5 +1,10 @@
 # Roadmap
 
+## Etapa 1 — Quiosque estável e domingo (prévia, sem publicar)
+- [x] Teclado compacto desde o início e cartão reservado; cinco telas de 320×480 a 720×1280 mantêm teclado/Registrar imóveis ao digitar e limpar o PIN, sem rolagem. 376 testes verdes; verificação com dados fictícios isolados (sessão real indisponível).
+- [ ] Aplicar fator de domingo somente sem DSR em outro dia da mesma semana na escala; manter feriados e conferir banco retroativo com testes verdes.
+- [ ] Conferir regressão e build da prévia, sem publicar.
+
 ## Vínculo de empresas — prévia, sem publicar
 - [x] Tabela de vínculos e acesso da master às empresas vinculadas (gestores presos à própria empresa).
 - [x] Licença única seguindo a master; limite por plano (1/2/3 empresas contando a master), substituindo o limite por aparelho.

@@ -1091,9 +1091,10 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
  #tela-home{overflow:hidden!important}
  #tela-ponto.kiosk-shell{height:100dvh;min-height:0!important;overflow:hidden!important}
  #tela-ponto .kiosk-entry-clock,#tela-ponto .kiosk-status-wrap,#tela-ponto .kiosk-pin-wrap,#tela-ponto .kiosk-history-wrap,#tela-ponto .kiosk-register-wrap{flex:0 0 auto}
+ #tela-ponto .kiosk-history-wrap{height:128px;min-height:128px;position:relative}
  #tela-ponto .kiosk-keys-wrap{flex:1 1 0;min-height:120px;display:flex;flex-direction:column}
- #tela-ponto .kiosk-keys-wrap .keys{flex:1 1 auto;grid-auto-rows:1fr;margin-top:6px!important;min-height:0}
- #tela-ponto .kiosk-keys-wrap .key{height:auto!important;min-height:30px;max-height:64px}
+ #tela-ponto .kiosk-keys-wrap .keys{flex:0 1 216px;height:216px;grid-template-rows:repeat(4,minmax(0,1fr));margin-top:6px!important;min-height:0}
+ #tela-ponto .kiosk-keys-wrap .key{height:100%!important;min-height:30px;max-height:48px}
  #tela-ponto .kiosk-register-wrap{padding-bottom:env(safe-area-inset-bottom)}
  #tela-ponto #status-impressora:empty{display:none}
  #tela-ponto #status-impressora{margin-top:3px!important;font-size:11px}
@@ -1106,6 +1107,7 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
  #tela-ponto .pin-display{margin:4px auto;padding:4px;gap:8px}
  #tela-ponto .pin-dot{height:38px;width:38px;font-size:26px}
  #tela-ponto #nome-func{font-size:15px;margin:2px 0}
+ #tela-ponto .kiosk-history-wrap{height:98px;min-height:98px}
  #tela-ponto .kiosk-day{padding:3px 6px}
  #tela-ponto .kiosk-day-head{margin-bottom:2px}
  #tela-ponto .kiosk-marks{min-height:26px;padding:2px 6px}
@@ -1122,6 +1124,7 @@ button.mv-kpi{font:inherit;text-align:left;cursor:pointer;transition:transform .
  #tela-ponto #data-kiosk,#tela-ponto .kiosk-status-wrap{display:none}
  #tela-ponto .pin-dot{height:32px;width:32px;font-size:22px}
  #tela-ponto .kiosk-day-date{display:none}
+ #tela-ponto .kiosk-history-wrap{height:100px;min-height:100px}
 }
 </style>
 <script>if(!MODO_QUIOSQUE_LEVE)document.write('<link rel="stylesheet" href="/operacional/gestor/layout-mobile-v20261203.css"/>');</script>
