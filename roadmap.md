@@ -2,8 +2,8 @@
 
 ## Etapa 2 — DSR móvel, fechamento e carregamento automático (prévia, sem publicar)
 - [x] 1. DSR móvel semanal (segunda–domingo) para quem não tem escala própria na semana: primeira ausência útil elegível, somente uma por semana, domingo sem fator nesse caso, desfazer com auditoria e efeito imediato sem falta/débito. Dez testes novos; regressão completa com 399 testes e build verdes. Prévia com dados fictícios confirmou DSR roxo, desfazer, retorno da falta, domingo 480→960 e nenhum erro; conta real não testada.
-- [ ] 2. “Ponto fechado até” por empresa; confirmação no Pacote do Contador, revisão dos DSRs presumidos, consolidação, bloqueio de ajustes e reabertura com motivo/auditoria.
-- [ ] 3. Revisar todos os módulos para atualizar os dados ao trocar colaborador/período, sem depender de um botão extra; fazer por último, após salvar os itens 1 e 2.
+- [x] 2. “Ponto fechado até” por empresa no armazenamento existente; Pacote do Contador sugere o fim do mês e permite gerar sem fechar; aviso lista DSRs presumidos sem impedir; fechamento consolida com auditoria, bloqueia ajustes diários/manuais/escalas e oferece reabertura somente ao gestor com motivo/auditoria. Reaberto, o DSR volta a ser revisável sem gerar falta/débito. Oito testes novos; 407 testes e build verdes. Não houve tempo para a conferência visual do pacote nem teste com conta real antes de esgotar os créditos.
+- [ ] 3. Não iniciado por falta de créditos: revisar todos os módulos para atualizar os dados ao trocar colaborador/período, sem depender de um botão extra; fazer por último, após salvar os itens 1 e 2.
 - Restrições: não alterar NSR, PIN, fila IndexedDB/offline, sincronização, meia-noite, hora oficial, comprovante, vínculo/licença, autenticação/RLS ou outras regras de banco; testes e build verdes; nunca publicar.
 
 ## Etapa 1 — Quiosque estável e domingo (prévia, sem publicar)

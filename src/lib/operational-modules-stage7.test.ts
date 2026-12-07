@@ -107,7 +107,7 @@ test('stage 7: every legacy kiosk handler delegates once and inline handlers are
   assert.ok(html.indexOf(`<script src="/${path}"></script>`)<html.indexOf('/* ---------- utilitários ---------- */'));
   const count=(value:string)=>(value.match(/on(?:click|change|input|submit|keydown|keyup)=/g)||[]).length;
   const portal=readFileSync('public/operacional/features/portal/portal-colaborador-v20261203.js','utf8');
-  assert.equal(count(html)+count(source)+count(portal),236);
+  assert.equal(count(html)+count(source)+count(portal),242);
 });
 
 test('stage 7: fiscal punch and receipt engines remain byte-for-byte unchanged',()=>{
@@ -119,7 +119,7 @@ test('stage 7: fiscal punch and receipt engines remain byte-for-byte unchanged',
 
 test('stage 7: kiosk module is cached atomically without APIs, auth or company data',()=>{
   const sw=readFileSync('public/ponto-offline-sw.js','utf8');
-  assert.match(sw,/ponto-static-20261207-dsr-movel-v1/);assert.ok(sw.includes(`'/${path}'`));
+  assert.match(sw,/ponto-static-20261207-fechamento-v1/);assert.ok(sw.includes(`'/${path}'`));
   const assets=sw.slice(sw.indexOf('const ASSETS'),sw.indexOf('self.addEventListener'));
   assert.doesNotMatch(assets,/\/api\/|\/rest\/|\/auth\/|pontos_pendentes/);
 });

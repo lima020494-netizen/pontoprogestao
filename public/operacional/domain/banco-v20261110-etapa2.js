@@ -205,7 +205,24 @@
       return { l, bs, oc, compensada, presumido: l.dsrPresumido, st };
     }
 
-    return { diaEmAndamento, batidasDia, paresBatidas, difMin, minutosTrabalhados, calculaNoturna, trabalhadoDia, trabalhoApuradoDia, descontoDsrDia, atrasoDia, aplicaFatorBancoDia, movimentoBancoDia, dadosFolha, resumoMensalFolha, calcBanco, classificacaoTratamento, triagemTratamentoDia };
+    /* Fechamento por conta, sem alterar batidas nem criar registros fiscais. */
+    function pontoFechadoAte() {
+      const ate = String((S.get('ponto_fechamento', {}) || {}).ate || '');
+      return /^\d{4}-\d{2}-\d{2}$/.test(ate) ? ate : '';
+    }
+    function diaFechado(data) { const ate = pontoFechadoAte(); return !!ate && /^\d{4}-\d{2}-\d{2}$/.test(data || '') && data <= ate; }
+    function periodoTemDiaFechado(ini, fim) { const ate = pontoFechadoAte(); return !!ate && !!ini && !!fim && ini <= ate && fim >= ini; }
+    function inicioApuracaoFechamento() {
+      const datas = (S.get('funcionarios', []) || []).flatMap(f => [f.admissao, f.inicioVigenciaBancoHoras || f.bancoInicio]).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d || ''));
+      (S.get('batidas', []) || []).forEach(b => { if (/^\d{4}-\d{2}-\d{2}$/.test(b.data || '')) datas.push(b.data); });
+      return datas.sort()[0] || hojeCivil();
+    }
+    function dsrPresumidosParaFechar(ate) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ate || '')) return [];
+      return S.dsrPresumidosPeriodo(inicioApuracaoFechamento(), ate).filter(d => !d.consolidado);
+    }
+
+    return { diaEmAndamento, batidasDia, paresBatidas, difMin, minutosTrabalhados, calculaNoturna, trabalhadoDia, trabalhoApuradoDia, descontoDsrDia, atrasoDia, aplicaFatorBancoDia, movimentoBancoDia, dadosFolha, resumoMensalFolha, calcBanco, classificacaoTratamento, triagemTratamentoDia, pontoFechadoAte, diaFechado, periodoTemDiaFechado, inicioApuracaoFechamento, dsrPresumidosParaFechar };
   }
 
   namespace.definir('domain.banco', Object.freeze({ criar }));

@@ -35,7 +35,7 @@ test('stage 8: active report and kiosk globals remain one-line delegates',()=>{
 
 test('stage 8: cleanup removes only obsolete inline handlers and preserves the active inventory',()=>{
   const count=(value:string)=>(value.match(/on(?:click|change|input|submit|keydown|keyup)=/g)||[]).length;
-  assert.equal(count(html)+count(kiosk)+count(portal),236);
+  assert.equal(count(html)+count(kiosk)+count(portal),242);
   assert.match(html,/function reimprimir\(nsr\)/);
   assert.match(kiosk,/onclick="reimprimir\('/);
   assert.match(kiosk,/onclick="emailComprovante\('/);
@@ -53,7 +53,7 @@ test('stage 8: fiscal punch and receipt engines remain byte-for-byte unchanged',
 
 test('stage 8: offline cache advances atomically without caching APIs, auth or company data',()=>{
   const sw=readFileSync('public/ponto-offline-sw.js','utf8');
-  assert.match(sw,/ponto-static-20261207-dsr-movel-v1/);
+  assert.match(sw,/ponto-static-20261207-fechamento-v1/);
   assert.ok(sw.includes("'/operacional/features/quiosque/quiosque-v20261203.js'"));
   assert.ok(sw.includes("'/operacional/features/portal/portal-colaborador-v20261203.js'"));
   const assets=sw.slice(sw.indexOf('const ASSETS'),sw.indexOf('self.addEventListener'));

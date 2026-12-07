@@ -111,6 +111,14 @@ function dadosFechamentoContador(d,hoje=S.hojeISO()){
 }
 async function pacoteContador(){
   const mes=S.$('fl-mes')?.value;if(!/^\d{4}-\d{2}$/.test(mes||''))return S.toast('Selecione o mês do pacote.',4000);
+  const [ano,m]=mes.split('-').map(Number),fim=mes+'-'+String(new Date(Date.UTC(ano,m,0)).getUTCDate()).padStart(2,'0');
+  if(!S.get('funcionarios',[]).length)return S.toast('Nenhum colaborador cadastrado para exportar.',4000);
+  try{await S.garantirHistorico(mes+'-01');}catch(e){return S.toast('Histórico indisponível. Tente novamente antes de gerar o pacote.',5000);}
+  if(S.diaFechado(fim))return gerarPacoteContador();
+  return S.abrirFechamentoPacote({ini:mes+'-01',fim});
+}
+async function gerarPacoteContador(){
+  const mes=S.$('fl-mes')?.value;if(!/^\d{4}-\d{2}$/.test(mes||''))return S.toast('Selecione o mês do pacote.',4000);
   const [ano,m]=mes.split('-').map(Number),p={ini:mes+'-01',fim:mes+'-'+String(new Date(Date.UTC(ano,m,0)).getUTCDate()).padStart(2,'0')},fs=S.get('funcionarios',[]);
   try{await S.garantirHistorico(p.ini);await S.garantirLib('pdf');await S.garantirLib('zip');await S.garantirLib('xlsx');}catch(e){return S.toast('Exportação indisponível. Verifique a conexão e tente novamente.',5000);}
   if(!fs.length)return S.toast('Nenhum colaborador cadastrado para exportar.',4000);
@@ -237,7 +245,7 @@ async function enviarBackupPorEmail(para){
   return S.enviarArquivoPorEmail({para,assunto:'Backup Ponto Pro Gestão',nome:`Backup_Ponto_Pro_Gestao_${S.hojeISO()}.zip`,blob,mime:'application/zip'});
 }
 
-  return {baixar,comprovantePDF,gradeEscala,planilhaEscala,csvEscala,modeloCSVEscala,pdfResumoBanco,csvResumoBanco,textoMovBanco,linhasExtratoBanco,pdfExtratoBanco,pdfDash,baixarPDFFolha,dadosFechamentoContador,pacoteContador,lotePDF,lotePDFZip,loteXML,MANUAL,manualPDF,MESES,EMAIL_SERVICO_ATIVO,enviarArquivoPorEmail,baixarFolhaLink,linhasPins,pdfPins,csvDe,enviarBackupPorEmail};
+  return {baixar,comprovantePDF,gradeEscala,planilhaEscala,csvEscala,modeloCSVEscala,pdfResumoBanco,csvResumoBanco,textoMovBanco,linhasExtratoBanco,pdfExtratoBanco,pdfDash,baixarPDFFolha,dadosFechamentoContador,pacoteContador,gerarPacoteContador,lotePDF,lotePDFZip,loteXML,MANUAL,manualPDF,MESES,EMAIL_SERVICO_ATIVO,enviarArquivoPorEmail,baixarFolhaLink,linhasPins,pdfPins,csvDe,enviarBackupPorEmail};
   }
 
   namespace.definir('reports.exportacoes', Object.freeze({ criar }));

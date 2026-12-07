@@ -58,7 +58,11 @@
     function dsrPresumidoSemana(pin, data) {
       const inicio = inicioSemanaDsr(data), chave = chaveDsrSemana(pin, inicio), registro = (S.get('dsr_presumidos', {}) || {})[chave];
       if (registro?.desfeito) return null;
-      if (registro?.consolidado) return { pin: String(pin), data: registro.data, semanaInicio: inicio, consolidado: true, origem: 'fechamento' };
+      if (registro?.consolidado) {
+        const fechadoAte = String((S.get('ponto_fechamento', {}) || {}).ate || '');
+        const reaberto = registro.consolidadoAte && (!/^\d{4}-\d{2}-\d{2}$/.test(fechadoAte) || fechadoAte < registro.data);
+        return { pin: String(pin), data: registro.data, semanaInicio: inicio, consolidado: !reaberto, origem: reaberto ? 'reabertura' : 'fechamento' };
+      }
       if (temEscalaPropriaNaSemana(pin, inicio)) return null;
       const f = S.funcPorPin(pin); if (!f?.pin) return null;
       const domingo = S.addDias(inicio, 6), bsDomingo = S.batidasDia(pin, domingo);

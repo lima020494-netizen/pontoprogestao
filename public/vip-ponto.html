@@ -1935,6 +1935,47 @@ function portalEmpregado(f){return RELATORIOS_NUCLEO.portalEmpregado(f);}
 function portalGerar(pin){return RELATORIOS_NUCLEO.portalGerar(pin);}
 function abrirModal(html){$('modal-generico').classList.remove('treatment-drawer');$('modal-generico').classList.remove('hidden');$('modal-generico-inner').innerHTML=html;}
 function fecharModal(){$('modal-generico').classList.add('hidden');$('modal-generico').classList.remove('treatment-drawer');if(window.__tratFoco){window.__tratFoco.focus();window.__tratFoco=null;}}
+/* Fechamento do ponto: uma data por empresa, com consolidação e reabertura auditadas. */
+function pontoFechadoAte(){return NUCLEO_OPERACIONAL.pontoFechadoAte();}
+function diaFechado(data){return NUCLEO_OPERACIONAL.diaFechado(data);}
+function periodoTemDiaFechado(ini,fim){return NUCLEO_OPERACIONAL.periodoTemDiaFechado(ini,fim);}
+function dsrPresumidosParaFechar(ate){return NUCLEO_OPERACIONAL.dsrPresumidosParaFechar(ate);}
+function statusFechamentoHTML(){const ate=pontoFechadoAte();return `<small id="status-fechamento">${ate?`Ponto fechado até <strong>${brOf(ate)}</strong>. Ajustes anteriores exigem reabertura.`:'Ponto aberto. O pacote do contador pode fechar o período após sua confirmação.'}</small>`;}
+function atualizarStatusFechamento(){const el=$('status-fechamento');if(!el)return;const ate=pontoFechadoAte();el.innerHTML=ate?`Ponto fechado até <strong>${brOf(ate)}</strong>. Ajustes anteriores exigem reabertura.`:'Ponto aberto. O pacote do contador pode fechar o período após sua confirmação.';}
+function abrirFechamentoPacote({ini,fim}){
+ const presumidos=dsrPresumidosParaFechar(fim),atual=pontoFechadoAte();window.__fechamentoPacote={ini,fim};
+ const lista=presumidos.length?`<div class="alert warn"><strong>${presumidos.length} DSR${presumidos.length>1?'s':''} presumido${presumidos.length>1?'s':''} pra revisar</strong><p>Você pode fechar mesmo assim. Eles serão consolidados e travados com o período.</p><div style="max-height:180px;overflow:auto">${presumidos.map(d=>`<div>${esc(d.nome||d.pin)} · ${brOf(d.data)} · semana ${brOf(d.semanaInicio)}</div>`).join('')}</div></div>`:'<div class="alert ok">Nenhum DSR presumido pendente de revisão neste fechamento.</div>';
+ abrirModal(`<div class="row"><div><h3>Fechar o ponto antes de gerar?</h3><p class="muted">Sugestão: fechar até o fim do mês do pacote. Você também pode gerar sem fechar.</p></div><button class="btn sm ghost right" onclick="fecharModal()" aria-label="Fechar">✕</button></div><div class="card"><label for="pf-ate">Ponto fechado até</label><input type="date" id="pf-ate" value="${fim}" max="${fim}"/>${atual?`<p class="muted">Fechamento anterior: ${brOf(atual)}. Confirme para avançar a data.</p>`:''}${lista}<p class="muted">Batidas manuais, abonos, escalas e demais ajustes até essa data ficam travados. Para alterar, será preciso reabrir com motivo e auditoria.</p><p id="pf-erro" class="alert err hidden" role="alert"></p></div><div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="gerarSemFecharPacote()">Gerar sem fechar</button><button class="btn gold" onclick="confirmarFechamentoPacote()">Fechar e gerar pacote</button></div>`);
+}
+function gerarSemFecharPacote(){window.__fechamentoPacote=null;fecharModal();return RELATORIOS_NUCLEO.gerarPacoteContador();}
+async function confirmarFechamentoPacote(){
+ const ctx=window.__fechamentoPacote,ate=$('pf-ate')?.value||'',erro=$('pf-erro');
+ if(!ctx||!/^\d{4}-\d{2}-\d{2}$/.test(ate)||ate>ctx.fim){if(erro){erro.textContent='Informe uma data válida, até o fim do mês do pacote.';erro.classList.remove('hidden');}return;}
+ const presumidos=dsrPresumidosParaFechar(ate),registros={...(get('dsr_presumidos',{})||{})},anterior=get('ponto_fechamento',{})||{},agora=getHoraOficial().toISOString(),por=GERENCIADOR?.nome||'';
+ if(!por){if(erro){erro.textContent='Entre no Painel do Gestor para fechar o ponto.';erro.classList.remove('hidden');}return;}
+ presumidos.forEach(d=>{registros[NUCLEO_OPERACIONAL.chaveDsrSemana(d.pin,d.semanaInicio)]={pin:String(d.pin),data:d.data,semanaInicio:d.semanaInicio,consolidado:true,consolidadoAte:ate,consolidadoEm:agora,por};});
+ if(presumidos.length)set('dsr_presumidos',registros);
+ const evento={acao:'fechamento',ate,anterior:anterior.ate||'',em:agora,por,dsrsConsolidados:presumidos.length};
+ set('ponto_fechamento',{...anterior,ate,fechadoEm:agora,por,historico:[...(anterior.historico||[]),evento]});
+ presumidos.forEach(d=>log(`DSR presumido consolidado no fechamento: ${d.nome||d.pin} - ${brOf(d.data)} - Ponto fechado até ${brOf(ate)} - Por: ${por}`));
+ log(`Ponto fechado até ${brOf(ate)} - ${presumidos.length} DSR(s) presumido(s) consolidado(s) - Por: ${por}`);
+ window.__fechamentoPacote=null;fecharModal();atualizarStatusFechamento();toast(`Ponto fechado até ${brOf(ate)}. Gerando o pacote…`,3000);await RELATORIOS_NUCLEO.gerarPacoteContador();
+}
+function oferecerReaberturaFechamento(...datas){
+ const data=datas.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')).sort()[0];if(!data||!diaFechado(data))return false;
+ const ate=pontoFechadoAte();window.__reaberturaDia=data;
+ if(!GERENCIADOR){toast('Período fechado. Somente o gestor pode reabrir.',4000);return true;}
+ abrirModal(`<div class="row"><div><h3>Período fechado. Reabrir?</h3><p class="muted">O ajuste de ${brOf(data)} está antes do fechamento de ${brOf(ate)}.</p></div><button class="btn sm ghost right" onclick="fecharModal()" aria-label="Fechar">✕</button></div><p>Ao reabrir, os dias voltam a aceitar ajustes. Os DSRs consolidados continuam sem falta/débito e podem ser revisados.</p><label for="pr-motivo">Motivo da reabertura *</label><textarea id="pr-motivo" rows="3" placeholder="Mínimo de 5 caracteres"></textarea><p id="pr-erro" class="alert err hidden" role="alert"></p><div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="fecharModal()">Cancelar</button><button class="btn gold" onclick="confirmarReaberturaPonto()">Reabrir período</button></div>`);return true;
+}
+function confirmarReaberturaPonto(){
+ const motivo=$('pr-motivo')?.value.trim()||'',erro=$('pr-erro'),anterior=get('ponto_fechamento',{})||{},ate=anterior.ate||pontoFechadoAte();
+ if(motivo.length<5){if(erro){erro.textContent='Motivo obrigatório (mín. 5 caracteres).';erro.classList.remove('hidden');}return;}
+ if(!GERENCIADOR||!ate)return;
+ const agora=getHoraOficial().toISOString(),por=GERENCIADOR.nome,evento={acao:'reabertura',anterior:ate,em:agora,por,motivo,diaSolicitado:window.__reaberturaDia||''};
+ set('ponto_fechamento',{...anterior,ate:'',ultimoFechadoAte:ate,reabertoEm:agora,reabertoPor:por,historico:[...(anterior.historico||[]),evento]});
+ log(`Ponto reaberto (estava fechado até ${brOf(ate)}) - Motivo: ${motivo} - Por: ${por}`);
+ window.__reaberturaDia=null;fecharModal();atualizarStatusFechamento();toast('Período reaberto. Os ajustes estão liberados.',3000);if(ABA==='ponto'&&SUB==='bat')renderGestaoBatidas();else if(GERENCIADOR)navegarGestor(ABA);
+}
 
 /* ============================== GESTOR — ABAS ============================== */
 let ABAS=[['dash','📊 Dashboard Frequência'],['func','👥 Empregados'],['assin','💳 Assinatura'],['ponto','🕒 Gerenciamento de Ponto'],['folha','📄 Folha de Ponto MTE'],['emp','🏢 Empregador/Gerenciadores'],['logs','📜 Histórico/Logs']];
@@ -2454,7 +2495,8 @@ function criarRelatoriosNucleo(){return PontoProOperacional.obter('reports.nucle
   cargaEscala:e=>cargaEscala(e),calcBanco:(p,i,f)=>calcBanco(p,i,f),addDias,ordemJornada:(a,b)=>ordemJornada(a,b),jornadaDe:b=>jornadaDe(b),ocorrenciaDia:(p,d)=>ocorrenciaDia(p,d),regraOcorrencia:t=>regraOcorrencia(t),
   assinaGerenciador:()=>assinaGerenciador(),abrirModal:h=>abrirModal(h),abrirPinModal:(t,l,cb)=>abrirPinModal(t,l,cb),fecharPinModal:()=>fecharPinModal(),sincronizarDevGlobal:()=>sincronizarDevGlobal(),statusTexto:f=>statusTexto(f),
   comprovanteTexto:b=>comprovanteTexto(b),cpDestaque:l=>cpDestaque(l),cpNegrito:(l,i)=>cpNegrito(l,i),cpfMascarado:c=>cpfMascarado(c),
-  buscaNaEscala:(p,d)=>buscaNaEscala(p,d),celulaEscala:i=>celulaEscala(i),diasPeriodo:(i,f)=>diasPeriodo(i,f),logsParaBackup:()=>logsParaBackup()
+  buscaNaEscala:(p,d)=>buscaNaEscala(p,d),celulaEscala:i=>celulaEscala(i),diasPeriodo:(i,f)=>diasPeriodo(i,f),logsParaBackup:()=>logsParaBackup(),
+  diaFechado:d=>diaFechado(d),abrirFechamentoPacote:p=>abrirFechamentoPacote(p)
 });}
 function miniResumoFolha(d){return RELATORIOS_NUCLEO.miniResumoFolha(d);}
 const FOLHA_RODAPE=RELATORIOS_NUCLEO?.FOLHA_RODAPE||'',FOLHA_CIENCIA=RELATORIOS_NUCLEO?.FOLHA_CIENCIA||'';
@@ -2492,10 +2534,11 @@ function subFeriados(){
 }
 function addFeriado(){
   const d=$('fr-data').value,n=$('fr-nome').value.trim(),t=$('fr-tipo').value;
+  if(d&&oferecerReaberturaFechamento(d))return;
   if(!d||!n)return alert('Informe data e nome.');
   const fs=get('feriados',[]);fs.push({data:d,nome:n,tipo:t});set('feriados',fs);log(`Feriado cadastrado ${brOf(d)} - ${n} (${t})`);subFeriados();
 }
-function delFeriado(d,n){if(!confirm('Excluir o feriado '+n+' ('+brOf(d)+')?\n\nEle deixará de ser considerado como folga remunerada no calendário e nos cálculos.\n\nEsta ação não pode ser desfeita.'))return;const fs=get('feriados',[]).filter(f=>!(f.data===d&&f.nome===n));set('feriados',fs);log(`Feriado excluído ${brOf(d)} - ${n}`);subFeriados();}
+function delFeriado(d,n){if(oferecerReaberturaFechamento(d))return;if(!confirm('Excluir o feriado '+n+' ('+brOf(d)+')?\n\nEle deixará de ser considerado como folga remunerada no calendário e nos cálculos.\n\nEsta ação não pode ser desfeita.'))return;const fs=get('feriados',[]).filter(f=>!(f.data===d&&f.nome===n));set('feriados',fs);log(`Feriado excluído ${brOf(d)} - ${n}`);subFeriados();}
 /* B) Gestão diária de batidas — ajustes e ocorrências consolidados por dia */
 let TRAT_VISAO='pendentes',TRAT_FILTRO='',TRAT_PAGINA=1,TRAT_SELECAO=new Set(),TRAT_LINHAS=[],TRAT_CARGA=0;
 const TRAT_LOTE=20;
@@ -2543,14 +2586,15 @@ function desenharTratamento(){
 }
 function cardTratamento({f,l,bs,oc,compensada,st,key}){
  const fator=Number(get('empregador',{}).fatorBancoDomFeriado)===1?1:2,multiplica=NUCLEO_OPERACIONAL.aplicaFatorBancoDia(f.pin,l.data),presumido=l.dsrPresumido;
- return `<article class="treatment-card tone-${st.cor}"><header><label class="treatment-check"><input type="checkbox" aria-label="Selecionar ${esc(f.nome)} em ${brOf(l.data)}" ${presumido?'disabled':''} ${TRAT_SELECAO.has(key)?'checked':''} onchange="alternarSelecaoTratamento('${esc(key)}',this.checked)"/><strong>${esc(f.nome)}</strong></label><time datetime="${l.data}">${brOf(l.data)} · ${esc(l.dia)}</time><span class="treatment-status">${esc(st.titulo)}</span></header><ol class="treatment-timeline" aria-label="Marcações da jornada">${(bs.length?bs:[null,null,null,null]).map((b,i)=>`<li><span class="timeline-dot" aria-hidden="true"></span><small>${esc(b?.tipo||TIPOS[i]||'Marcação')}</small><strong>${b?esc(b.hora):'—'}${b&&instanteBatida(b).civil!==l.data?' <span title="Data civil: '+esc(instanteBatida(b).civil)+'">🌙</span>':''}${b?.fonte==='MANUAL'?' *':''}</strong></li>`).join('')}</ol><footer><div class="treatment-values"><span>Previsto <b>${toHHMM(l.previsto)}</b></span><span>Trabalhado <b>${toHHMM(l.trabalhado)}</b></span><span>Banco <b>${toSaldo(l.saldo)}</b></span>${presumido?`<small>${presumido.consolidado?'DSR definitivo, consolidado no fechamento do ponto.':'DSR móvel automático: sem falta e sem débito. O domingo desta semana conta como dia normal.'}</small>`:st.cor==='purple'?`<small class="treatment-factor">${multiplica?'Fator multiplicador '+fator.toFixed(1)+'x aplicado automaticamente ao Banco de Horas':'Descanso da escala trabalhado — crédito simples 1.0x no Banco de Horas'}</small>`:''}${compensada?`<small>Folga Compensatória (Escala) · Abatimento ${toHHMM(Math.max(0,-l.saldo))} · Motivo: ${esc(compensada.motivo)} · Autorizado por: ${esc(compensada.autorizadoPor)}</small>`:''}${oc?.anexo?`<button class="btn ghost sm" onclick="baixarAnexoTratamento('${esc(key)}')">↓ Anexo</button>`:''}</div><div class="row">${presumido&&!presumido.consolidado?`<button class="btn ghost" onclick="desfazerDsrPresumido('${esc(f.pin)}','${l.data}')">Desfazer DSR</button>`:''}<button class="btn ghost" onclick="verDetalhesBatidas('${esc(f.pin)}','${l.data}')" title="Histórico e ajustes das marcações">Detalhes</button>${presumido?'':`<button class="btn" onclick="abrirTratamento('${esc(f.pin)}','${l.data}')">${oc?'Revisar':'Tratar'}</button>`}</div></footer></article>`;
+ return `<article class="treatment-card tone-${st.cor}"><header><label class="treatment-check"><input type="checkbox" aria-label="Selecionar ${esc(f.nome)} em ${brOf(l.data)}" ${presumido?'disabled':''} ${TRAT_SELECAO.has(key)?'checked':''} onchange="alternarSelecaoTratamento('${esc(key)}',this.checked)"/><strong>${esc(f.nome)}</strong></label><time datetime="${l.data}">${brOf(l.data)} · ${esc(l.dia)}</time><span class="treatment-status">${esc(st.titulo)}</span></header><ol class="treatment-timeline" aria-label="Marcações da jornada">${(bs.length?bs:[null,null,null,null]).map((b,i)=>`<li><span class="timeline-dot" aria-hidden="true"></span><small>${esc(b?.tipo||TIPOS[i]||'Marcação')}</small><strong>${b?esc(b.hora):'—'}${b&&instanteBatida(b).civil!==l.data?' <span title="Data civil: '+esc(instanteBatida(b).civil)+'">🌙</span>':''}${b?.fonte==='MANUAL'?' *':''}</strong></li>`).join('')}</ol><footer><div class="treatment-values"><span>Previsto <b>${toHHMM(l.previsto)}</b></span><span>Trabalhado <b>${toHHMM(l.trabalhado)}</b></span><span>Banco <b>${toSaldo(l.saldo)}</b></span>${presumido?`<small>${presumido.consolidado?'DSR definitivo, consolidado no fechamento do ponto.':'DSR móvel automático: sem falta e sem débito. O domingo desta semana conta como dia normal.'}</small>`:st.cor==='purple'?`<small class="treatment-factor">${multiplica?'Fator multiplicador '+fator.toFixed(1)+'x aplicado automaticamente ao Banco de Horas':'Descanso da escala trabalhado — crédito simples 1.0x no Banco de Horas'}</small>`:''}${compensada?`<small>Folga Compensatória (Escala) · Abatimento ${toHHMM(Math.max(0,-l.saldo))} · Motivo: ${esc(compensada.motivo)} · Autorizado por: ${esc(compensada.autorizadoPor)}</small>`:''}${oc?.anexo?`<button class="btn ghost sm" onclick="baixarAnexoTratamento('${esc(key)}')">↓ Anexo</button>`:''}</div><div class="row">${presumido?`<button class="btn ghost" onclick="desfazerDsrPresumido('${esc(f.pin)}','${l.data}')">${presumido.consolidado?'Revisar DSR':'Desfazer DSR'}</button>`:''}<button class="btn ghost" onclick="verDetalhesBatidas('${esc(f.pin)}','${l.data}')" title="Histórico e ajustes das marcações">Detalhes</button>${presumido?'':`<button class="btn" onclick="abrirTratamento('${esc(f.pin)}','${l.data}')">${oc?'Revisar':'Tratar'}</button>`}</div></footer></article>`;
 }
 function desfazerDsrPresumido(pin,data){
- const f=funcPorPin(pin)||{},dsr=dsrPresumidoDia(pin,data);if(!dsr||dsr.consolidado)return;
+ const f=funcPorPin(pin)||{},dsr=dsrPresumidoDia(pin,data);if(!dsr)return;
+ if(diaFechado(data)){oferecerReaberturaFechamento(data);return;}if(dsr.consolidado)return;
  abrirModal(`<div class="row"><div><h3>Desfazer DSR presumido</h3><p class="muted">${esc(f.nome||pin)} · ${brOf(data)}</p></div><button class="btn sm ghost right" onclick="fecharModal()" aria-label="Fechar">✕</button></div><p>O dia voltará a ser uma falta e o domingo da semana voltará a usar o fator configurado. Esta decisão fica na auditoria.</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="confirmarDesfazerDsrPresumido('${esc(pin)}','${data}')">Desfazer DSR</button></div>`);
 }
 function confirmarDesfazerDsrPresumido(pin,data){
- const dsr=dsrPresumidoDia(pin,data);if(!dsr||dsr.consolidado)return;
+ const dsr=dsrPresumidoDia(pin,data);if(!dsr)return;if(diaFechado(data)){oferecerReaberturaFechamento(data);return;}if(dsr.consolidado)return;
  const todos={...(get('dsr_presumidos',{})||{})},chave=NUCLEO_OPERACIONAL.chaveDsrSemana(pin,dsr.semanaInicio),por=GERENCIADOR?.nome||'Gestor';
  todos[chave]={pin:String(pin),data,semanaInicio:dsr.semanaInicio,desfeito:true,desfeitoEm:getHoraOficial().toISOString(),por};
  set('dsr_presumidos',todos);log(`DSR presumido desfeito: ${(funcPorPin(pin)||{}).nome||pin} - ${brOf(data)} - semana ${brOf(dsr.semanaInicio)} - Por: ${por}`);
@@ -2583,9 +2627,9 @@ async function verDetalhesBatidas(pin,data){
 }
 function rascunhoTipo(nsr,novo){const r=window.__detRascunho;if(!r)return;if(r.orig[nsr]===novo)delete r.novo[nsr];else r.novo[nsr]=novo;const n=Object.keys(r.novo).length,el=$('det-pendentes');if(el){el.textContent=n?n+(n>1?' alterações pendentes':' alteração pendente'):'Nenhuma alteração pendente';el.classList.toggle('gold',!!n);}if($('det-salvar'))$('det-salvar').disabled=!n;}
 function cancelarRascunhoDetalhes(){window.__detRascunho=null;fecharModal();}
-function pedirMotivoDetalhes(){const r=window.__detRascunho,n=r?Object.keys(r.novo).length:0;if(!n)return;$('det-motivo-resumo').textContent=n+(n>1?' marcações terão a classificação alterada.':' marcação terá a classificação alterada.');$('det-motivo-erro').textContent='';$('det-motivo').classList.remove('hidden');$('det-motivo-txt').focus();}
+function pedirMotivoDetalhes(){const r=window.__detRascunho,n=r?Object.keys(r.novo).length:0;if(!n)return;if(oferecerReaberturaFechamento(r.data))return;$('det-motivo-resumo').textContent=n+(n>1?' marcações terão a classificação alterada.':' marcação terá a classificação alterada.');$('det-motivo-erro').textContent='';$('det-motivo').classList.remove('hidden');$('det-motivo-txt').focus();}
 function confirmarRascunhoDetalhes(){
-  const r=window.__detRascunho;if(!r)return;const motivo=$('det-motivo-txt').value.trim();
+  const r=window.__detRascunho;if(!r)return;if(oferecerReaberturaFechamento(r.data))return;const motivo=$('det-motivo-txt').value.trim();
   if(motivo.length<5){$('det-motivo-erro').textContent='Motivo obrigatório (mín. 5 caracteres).';return;}
   const all=get('batidas',[]),quando=new Date().toISOString(),por=GERENCIADOR.nome,feitas=[];
   Object.entries(r.novo).forEach(([nsr,novo])=>{const b=all.find(x=>String(x.nsr)===String(nsr));if(!b||b.tipo===novo)return;const antigo=b.tipo;b.tipo=novo;b.movimento=`Movido de ${antigo} p/ ${novo} - Motivo: ${motivo} - Por: ${por}`;b.movidoEm=quando;feitas.push({nsr:b.nsr,antigo,novo});});
@@ -2598,6 +2642,7 @@ function acoesBatidaHTML(b){
 }
 function editarBatidaManual(nsr){
   const b=get('batidas',[]).find(x=>x.nsr===nsr);if(!b||b.fonte!=='MANUAL')return alert('Somente batidas manuais podem ser editadas.');
+  if(oferecerReaberturaFechamento(b.data,jornadaDe(b)))return;
   abrirModal(`<div class="row"><h3>Editar batida manual</h3><button class="btn sm ghost right" onclick="fecharModal()">✕</button></div>
   <div class="card grid g2"><div><label>Data</label><input value="${brOf(b.data)}" readonly/></div>
     <div><label>Hora</label><input type="time" id="eb-hora" value="${b.hora}"/></div>
@@ -2605,6 +2650,7 @@ function editarBatidaManual(nsr){
   <button class="btn gold" onclick="salvarEdicaoBatida('${nsr}')">Salvar alteração</button>`);
 }
 function salvarEdicaoBatida(nsr){
+  const original=get('batidas',[]).find(x=>x.nsr===nsr);if(original&&oferecerReaberturaFechamento(original.data,jornadaDe(original)))return;
   const hora=$('eb-hora').value,motivo=$('eb-motivo').value.trim();
   if(!hora)return alert('Informe a hora.');if(motivo.length<5)return alert('Justificativa obrigatória (mín. 5 caracteres).');
   const all=get('batidas',[]),b=all.find(x=>x.nsr===nsr);if(!b||b.fonte!=='MANUAL')return;
@@ -2615,6 +2661,7 @@ function salvarEdicaoBatida(nsr){
 }
 function excluirBatidaManual(nsr){
   const all=get('batidas',[]),b=all.find(x=>x.nsr===nsr);if(!b||b.fonte!=='MANUAL')return alert('Batidas do REP não podem ser excluídas (Portaria 671).');
+  if(oferecerReaberturaFechamento(b.data,jornadaDe(b)))return;
   if(!confirm(`Excluir a batida manual de ${brOf(b.data)} às ${b.hora}?\n\nEla deixará de contar na folha e no banco de horas. O registro fica guardado na auditoria.`))return;
   const motivo=(prompt('Justificativa obrigatória (mín. 5 caracteres):')||'').trim();if(motivo.length<5)return alert('Sem justificativa válida a exclusão não é feita.');
   b.excluida=true;b.movimento=`Manual excluída - Motivo: ${motivo} - Por: ${GERENCIADOR.nome}`;b.excluidaEm=new Date().toISOString();
@@ -2623,6 +2670,7 @@ function excluirBatidaManual(nsr){
 }
 function excluirOcorrencia(pin,data){
   const l=get('ocorrencias',[]),o=l.find(x=>x.pin===pin&&x.data===data);if(!o)return;
+  if(oferecerReaberturaFechamento(o.inicio||data))return;
   if(!confirm(`Excluir a ocorrência "${o.tipo}" de ${brOf(o.inicio||data)} a ${brOf(o.fim||data)}?\n\nTodo o intervalo voltará a ser calculado normalmente.`))return;
   set('ocorrencias',l.filter(x=>o.periodoId?x.periodoId!==o.periodoId:x!==o));log(`Ocorrência ${o.tipo} de ${brOf(data)} excluída (${(funcPorPin(pin)||{}).nome||pin})`);fecharModal();subBatidas();
 }
@@ -2639,6 +2687,7 @@ function inserirBatidaManual(pinSelecionado='',dataSelecionada=''){
   </div><button class="btn gold" onclick="salvarBatidaManual()">Salvar batidas</button>`);
 }
 function salvarBatidaManual(){
+  if(oferecerReaberturaFechamento($('ib-data').value))return;
   const {itens}=horariosInformados('ib');
   const erro=registrarVariasBatidas({pin:$('ib-pin').value,data:$('ib-data').value,itens,motivo:$('ib-motivo').value,autorizadoPor:$('ib-autorizou').value});
   if(erro)return alert(erro);
@@ -2652,6 +2701,7 @@ function registrarBatidaManual({pin,data,hora,tipo,motivo,autorizadoPor,simular=
   motivo=motivo.trim();autorizadoPor=autorizadoPor.trim();
   const f=funcPorPin(pin), all=get('batidas',[]);if(!f)return 'Colaborador não encontrado.';
   const madrugada=toMin(hora)<360,jornada=jornadaInicial||data;
+  if(diaFechado(data)||diaFechado(jornada)){if(!simular)oferecerReaberturaFechamento(data,jornada);return 'Período fechado. Reabrir?';}
   if(batidasJornada(pin,jornada).length>=4)return 'Limite de 4 marcações na jornada.';
   if(simular)return '';                                        // checagem sem gravar: usada quando vários dias são tratados juntos
   const nsrM=proximoNSR();
@@ -2682,6 +2732,7 @@ function planejarEsquecimento(existentes,campos){
   return {mover,novas};
 }
 function salvarEsquecimentoUnificado({pin,data,motivo,autorizadoPor}){
+  if(diaFechado(data))return 'Período fechado. Reabrir?';
   if(String(motivo||'').trim().length<5)return 'Motivo obrigatório (mín. 5 caracteres).';
   if(!String(autorizadoPor||'').trim())return 'Informe quem autorizou a marcação.';
   motivo=motivo.trim();autorizadoPor=autorizadoPor.trim();
@@ -2733,6 +2784,7 @@ function prepararTratamentos(alvos,tipo,motivo,autorizadoPor,ex={},extras={}){
 async function salvarOcorrencia(){
  const pin=$('oc-pin').value,ini=$('oc-data').value,fim=$('oc-fim').value,tipo=$('oc-tipo').value,motivo=$('oc-motivo').value.trim(),autorizadoPor=$('oc-autorizou').value.trim(),ex=window.__ocEdit||{},lote=window.__tratLote;
  const alvos=lote?lote.map(x=>({pin:x.pin,ini:x.data,fim:x.data})):[{pin,ini,fim}],extras={};
+ const fechado=alvos.find(a=>periodoTemDiaFechado(a.ini,a.fim));if(fechado){oferecerReaberturaFechamento(fechado.ini);return;}
  const auditoria=validarAuditoriaTratamento(autorizadoPor,motivo);if(auditoria){$('oc-erro').textContent=auditoria;return;}
  if(lote&&regraOcorrencia(tipo).afastado){$('oc-erro').textContent='Afastamento INSS e Licença Maternidade exigem período contínuo com data início e fim. Trate um colaborador de cada vez.';return;}
  if(tipo==='Esquecimento de Marcação'){
@@ -2762,6 +2814,7 @@ async function salvarOcorrencia(){
 document.addEventListener('keydown',e=>{const modal=$('modal-generico');if(!modal?.classList.contains('treatment-drawer')||modal.classList.contains('hidden'))return;if(e.key==='Escape'){e.preventDefault();fecharModal();window.__tratLote=null;}if(e.key==='Tab'){const items=[...modal.querySelectorAll('button,input,select,textarea')].filter(x=>!x.disabled&&x.getClientRects().length),first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});
 const MATRIZ_ESCALA=MODO_QUIOSQUE_LEVE?null:PontoProOperacional.obter('gestor.matrizEscala').criar({get,buscaNaEscala,previstoDia,inicioSemana,garantirLib,diasPeriodo,brOf,toHHMM,toast,pdfCabecalhoPadrao,pdfTabelaPadrao,pdfRodapesPadrao});
 function registrarItemEscala(pin,dia,item,de,para){
+ if(diaFechado(dia)){oferecerReaberturaFechamento(dia);return 'Período fechado. Reabrir?';}
  const f=funcPorPin(pin);if(!f)return 'Colaborador não encontrado.';
  if(item.tipo==='Folga Compensada'&&!NUCLEO_OPERACIONAL.compensacaoEscalaValida(item))return 'Informe motivo e gestor para a Folga Compensada.';
  const ini=window.__escIni,origem=escalaDaSemana(dia,pin),destino=get('escalas',{})[ini];
@@ -2888,7 +2941,7 @@ function histEscala(semana,pin,dia,de,para,item){
   l.unshift({semana,pin,dia,de,para,motivo,autorizadoPor,debito,registradoEm:d.toISOString(),texto:`Escala alterada em ${brOf(isoOf(d))} ${hhmm(d)} por ${assinaGerenciador()} - De: ${de} para: ${para} no dia ${brOf(dia).slice(0,5)} funcionário ${f.nome}${motivo?` - Motivo: ${motivo} - Autorizado por: ${autorizadoPor} - Débito nominal: ${toHHMM(debito)}`:''}`});
   set('logsEscala',l); log(`Escala ${brOf(dia)} ${f.nome}: ${de} → ${para}${motivo?` - Motivo: ${motivo} - Autorizado por: ${autorizadoPor} - Débito nominal: ${toHHMM(debito)}`:''}`);
 }
-function salvarEscala(ini,fim){const {all}=escalaObj(ini,fim);set('escalas',all);histEscala(ini,'—',ini,'salvamento','escala salva');toast('Escala salva. Alterações livres por 30 dias.',4000);subEscala();}
+function salvarEscala(ini,fim){if(periodoTemDiaFechado(ini,fim)){oferecerReaberturaFechamento(ini);return;}const {all}=escalaObj(ini,fim);set('escalas',all);histEscala(ini,'—',ini,'salvamento','escala salva');toast('Escala salva. Alterações livres por 30 dias.',4000);subEscala();}
 function diasPeriodo(ini,fim){const d=[];for(let x=ini;x<=fim&&d.length<31;x=addDias(x,1))d.push(x);return d;}
 function celulaEscala(it){if(!it||it.tipo==='Trabalhado'){const h=it&&it.horarioEntrada;return h?(it.horarioSaida?h+'-'+it.horarioSaida:h):'';}
   return {DSR:'DSR','Folga Compensada':'FOLGA','Folga Domingo':'FOLGA DOMINGO'}[it.tipo]||it.tipo.toUpperCase();}
@@ -2947,6 +3000,7 @@ function mostrarImport(itens,erros){
 }
 function confirmarImport(){
   const it=window.__import||[]; if(!it.length) return;
+  const fechado=it.map(x=>x.dia).sort().find(diaFechado);if(fechado){oferecerReaberturaFechamento(fechado);return;}
   const planos=new Map();
   for(const x of it.filter(x=>x.tipo==='Folga Compensada')){
     const f=funcPorPin(x.pin);if(!f)return;
@@ -3143,7 +3197,7 @@ function pdfRodapesPadrao(doc,usuario){return RELATORIOS_NUCLEO.pdfRodapesPadrao
 function abaFolha(){
   const fs=get('funcionarios',[]),hoje=hojeISO();
   $('gestor-body').innerHTML=`<div class="mod-head"><div><h3>Folha MTE</h3><p class="muted">Confira o espelho do mês e exporte para o contador. Portaria MTE 671/2021.</p></div></div>
-  <section class="pacote-hero"><div class="pacote-ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></div><div class="pacote-txt"><strong>Pacote do Contador em 1 clique</strong><small>Espelhos de ponto em PDF, AFD e planilha analítica do mês selecionado.</small></div><div class="pacote-acao"><div><label for="fl-mes">Mês / Ano</label><input type="month" id="fl-mes" value="${hoje.slice(0,7)}" onchange="periodoMesFolha()"/></div><button id="fl-pacote" class="btn gold" onclick="pacoteContador()">Baixar pacote (.ZIP)</button></div></section>
+  <section class="pacote-hero"><div class="pacote-ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></div><div class="pacote-txt"><strong>Pacote do Contador em 1 clique</strong><small>Espelhos de ponto em PDF, AFD e planilha analítica do mês selecionado.</small>${statusFechamentoHTML()}</div><div class="pacote-acao"><div><label for="fl-mes">Mês / Ano</label><input type="month" id="fl-mes" value="${hoje.slice(0,7)}" onchange="periodoMesFolha()"/></div><button id="fl-pacote" class="btn gold" onclick="pacoteContador()">Baixar pacote (.ZIP)</button></div></section>
   <section class="mod-card"><h4 class="mod-card-t">Conferência individual</h4>
   <div class="grid g4">
     <div><label>Funcionário (inclui desligados)</label><select id="fl-pin">${fs.map(f=>`<option value="${f.pin}">${esc(f.nome)}${f.status==='Desligado'?' (desligado)':''}</option>`).join('')}</select></div>
