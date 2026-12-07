@@ -20,7 +20,7 @@
       const f = (e.folgas || []).find(x => x.pin === pin && x.dia === iso);
       return f && f.tipo === 'Trabalhado' ? (f.horarioEntrada || null) : null;
     }
-    function previstoDia(f, iso) {
+    function previstoBaseDia(f, iso) {
       if (f.status === 'Desligado' && iso > f.dataDesligamento) return 0;
       if (iso < f.admissao) return 0;
       if (f.status === 'Férias' && iso >= f.feriasIni && iso <= f.feriasFim) return 0;
@@ -34,7 +34,55 @@
       if (f.escala === '4x3' && (d === 0 || d === 6)) return 0;
       return S.cargaEscala(f.escala);
     }
+    function previstoDia(f, iso) {
+      const previsto = previstoBaseDia(f, iso);
+      return previsto > 0 && S.dsrPresumidoDia(f.pin, iso) ? 0 : previsto;
+    }
     const buscaNaEscala = (pin, data) => { const e = S.escalaDaSemana(data, pin); return e ? ((e.folgas || []).find(x => x.pin === pin && x.dia === data) || null) : null; };
+
+    /* DSR móvel: somente sem nenhuma escala do próprio colaborador na semana
+       segunda–domingo. A primeira ausência útil elegível é a única presumida;
+       desfazer a semana impede que outra falta seja convertida automaticamente. */
+    const inicioSemanaDsr = iso => S.addDias(iso, -((S.dow(iso) + 6) % 7));
+    const chaveDsrSemana = (pin, inicio) => String(pin) + '|' + inicio;
+    function hojeDsr() {
+      if (typeof S.hojeISO === 'function') return S.hojeISO();
+      if (typeof S.agora !== 'function') return '9999-12-31';
+      const d = S.agora(); if (!d || isNaN(d.getTime())) return '9999-12-31';
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Belem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    }
+    function temEscalaPropriaNaSemana(pin, inicio) {
+      const fim = S.addDias(inicio, 6);
+      return Object.values(S.get('escalas', {}) || {}).some(e => (e?.folgas || []).some(x => String(x.pin) === String(pin) && x.dia >= inicio && x.dia <= fim));
+    }
+    function dsrPresumidoSemana(pin, data) {
+      const inicio = inicioSemanaDsr(data), chave = chaveDsrSemana(pin, inicio), registro = (S.get('dsr_presumidos', {}) || {})[chave];
+      if (registro?.desfeito) return null;
+      if (registro?.consolidado) return { pin: String(pin), data: registro.data, semanaInicio: inicio, consolidado: true, origem: 'fechamento' };
+      if (temEscalaPropriaNaSemana(pin, inicio)) return null;
+      const f = S.funcPorPin(pin); if (!f?.pin) return null;
+      const domingo = S.addDias(inicio, 6), bsDomingo = S.batidasDia(pin, domingo);
+      if (!bsDomingo.length && !(S.trabalhoApuradoDia(f, domingo, bsDomingo) > 0)) return null;
+      const hoje = hojeDsr();
+      for (let d = inicio; d < domingo; d = S.addDias(d, 1)) {
+        if (d > hoje || S.previstoBaseDia(f, d) <= 0 || S.batidasDia(pin, d).length || S.ocorrenciaDia(pin, d)) continue;
+        return { pin: String(pin), data: d, semanaInicio: inicio, consolidado: false, origem: 'automatico' };
+      }
+      return null;
+    }
+    function dsrPresumidoDia(pin, data) {
+      const dsr = dsrPresumidoSemana(pin, data);
+      return dsr?.data === data ? dsr : null;
+    }
+    function dsrPresumidosPeriodo(ini, fim) {
+      const encontrados = new Map();
+      (S.get('funcionarios', []) || []).forEach(f => {
+        for (let d = ini; d <= fim; d = S.addDias(d, 1)) {
+          const dsr = dsrPresumidoDia(f.pin, d); if (dsr) encontrados.set(chaveDsrSemana(f.pin, dsr.semanaInicio), { ...dsr, nome: f.nome || '' });
+        }
+      });
+      return [...encontrados.values()];
+    }
 
     // Only explicit, authorized compensation creates debt; legacy rest remains neutral.
     function compensacaoEscalaValida(it) {
@@ -68,7 +116,7 @@
       return t ? { tipo: t, horarioEntrada: '' } : null;
     }
 
-    return { feriadoDe, escalaDaSemana, folgaEscala, horarioEscala, previstoDia, buscaNaEscala, compensacaoEscalaValida, compensacaoEscala, prepararCompensacaoEscala, TIPOS_ESC, lerCelulaEscala };
+    return { feriadoDe, escalaDaSemana, folgaEscala, horarioEscala, previstoBaseDia, previstoDia, buscaNaEscala, inicioSemanaDsr, chaveDsrSemana, dsrPresumidoSemana, dsrPresumidoDia, dsrPresumidosPeriodo, compensacaoEscalaValida, compensacaoEscala, prepararCompensacaoEscala, TIPOS_ESC, lerCelulaEscala };
   }
 
   namespace.definir('domain.escala', Object.freeze({ criar }));

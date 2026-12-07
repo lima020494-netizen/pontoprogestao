@@ -59,7 +59,8 @@ test('intervalo pré-assinalado não oculta jornada acima de 6h sem batidas de p
 
 test('extras separa 60 minutos em 50%, 4h em DSR 100% e mantém fator 2 somente no banco', () => {
   const batidas = [...punches('1', '2026-11-16', ['08:00', '12:00', '13:00', '18:00']), ...punches('1', '2026-11-15', ['08:00', '12:00'])];
-  const r = report(contextFor({ batidas }), '2026-11-15', '2026-11-16');
+  const escalas = { semana: { semanaInicio: '2026-11-09', semanaFim: '2026-11-15', folgas: [{ pin: '1', dia: '2026-11-09', tipo: 'Trabalhado' }] } };
+  const r = report(contextFor({ batidas, escalas }), '2026-11-15', '2026-11-16');
   assert.equal(r.extras.extras50, 60); assert.equal(r.extras.extras100, 240); assert.equal(r.extras.total, 300);
   assert.equal(r.extras.creditos, 540); assert.equal(r.extras.debitos, 0); assert.equal(r.extras.movimentoBanco, 540);
   assert.equal(r.consolidado[0].normais, 480); assert.equal(r.consolidado[0].diasTrabalhados, 2); assert.equal(r.consolidado[0].dsrs, 1);

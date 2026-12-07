@@ -8,11 +8,18 @@ function fixture(days: ScheduleDay[] = [], holidays: string[] = [], factor = 2, 
   const punches = ['2026-11-01', '2026-11-08'].flatMap(data => ['08:00', '16:00'].map((hora, i) => ({
     pin: employee.pin, data, hora, tipo: i ? 'Saída' : 'Entrada', nsr: `${data}-${i}`,
   })));
+  // Estes cenários testam a escala explícita. Sem ela, o DSR móvel da Etapa 2
+  // propositalmente neutraliza o fator quando há uma ausência útil na semana.
+  const trabalho = ['2026-10-26', '2026-11-02'].flatMap(inicio => Array.from({ length: 6 }, (_, i) => ({
+    pin: employee.pin, dia: new Date(Date.parse(inicio + 'T12:00:00Z') + i * 86400000).toISOString().slice(0, 10), tipo: 'Trabalhado',
+  })));
+  const escala = new Map(trabalho.map(item => [item.dia, item]));
+  days.forEach(item => { if (item.pin === employee.pin) escala.set(item.dia, item); });
   const store: Record<string, unknown> = {
     funcionarios: [employee], batidas: punches, ocorrencias: [],
     empregador: { fatorBancoDomFeriado: factor }, config: { inicioSemana: weekStart },
     feriados: holidays.map(data => ({ data, nome: 'Feriado' })),
-    escalas: { periodo: { semanaInicio: '2026-10-19', semanaFim: '2026-11-15', folgas: days } },
+    escalas: { periodo: { semanaInicio: '2026-10-19', semanaFim: '2026-11-15', folgas: [...escala.values(), ...days.filter(item => item.pin !== employee.pin)] } },
   };
   const original = JSON.stringify(store);
   const domain = createDomainContext({ get: (key: string, fallback: unknown) => store[key] ?? fallback, funcPorPin: () => employee });

@@ -65,7 +65,7 @@
         const dia = S.addDias(inicio, i);
         if (dia !== data && String(S.buscaNaEscala(pin, dia)?.tipo || '').trim().toUpperCase() === 'DSR') return false;
       }
-      return true;
+      return !S.dsrPresumidoSemana(pin, data);
     }
     function movimentoBancoDia(pin, data, prev, trab, atraso = 0) {
       const oc = S.ocorrenciaDia(pin, data), regra = S.regraOcorrencia(oc?.tipo), e = S.get('empregador', {}) || {};
@@ -91,7 +91,7 @@
       let tot = { faltas: 0, faltasJust: 0, faltasInj: 0, folgas: 0, feriados: 0, extras: 0, extras50: 0, extras100: 0, faltantes: 0, trabalhado: 0, atrasos: 0 };
       const just = [];
       for (let d = ini; d <= fim; d = S.addDias(d, 1)) {
-        const bs = S.batidasDia(pin, d), prev = S.previstoDia(f, d), trab = S.trabalhoApuradoDia(f, d, bs), noct = S.calculaNoturna(bs);
+        const bs = S.batidasDia(pin, d), prev = S.previstoDia(f, d), trab = S.trabalhoApuradoDia(f, d, bs), noct = S.calculaNoturna(bs), presumido = S.dsrPresumidoDia(pin, d);
         const atrasoMin = S.atrasoDia(pin, d, bs, prev); // só Dashboard; folha e banco não exibem nem debitam atraso
         const movimento = S.movimentoBancoDia(pin, d, prev, trab, atrasoMin);
         const fer = S.feriadoDe(d), folga = S.folgaEscala(pin, d);
@@ -101,6 +101,7 @@
         if (f.status === 'Desligado' && d > f.dataDesligamento) { oc = 'DESLIGADO'; cls = 't-deslig'; }
         else if (f.status === 'Férias' && d >= f.feriasIni && d <= f.feriasFim) { oc = 'FÉRIAS'; cls = 't-ferias'; }
         else if (f.status === 'Afastamento' && d >= f.afastDe && d <= f.afastAte) { oc = 'AFASTAMENTO'; cls = 't-afast'; just.push(`${S.brOf(d)} - AFASTAMENTO - ${(f.motivoAfast || '').toUpperCase()}`); }
+        else if (presumido) { oc = presumido.consolidado ? 'DSR' : 'DSR PRESUMIDO'; cls = 't-folga'; tot.folgas++; }
         else if (folga) { oc = movimento.origem === 'escala' ? movimento.etiqueta : folga.tipo.toUpperCase(); cls = 't-folga'; tot.folgas++;
           const comp = S.compensacaoEscala(pin, d);
           if (comp) just.push(`${S.brOf(d)} - FOLGA COMPENSATÓRIA (ESCALA) - ${comp.motivo} - Autorizado por: ${comp.autorizadoPor} - Carga nominal: ${S.toHHMM(comp.cargaNominal)}`);
@@ -129,7 +130,7 @@
         linhas.push({ data: d, dia: S.DIAS[S.dow(d)], e1: por(g('Entrada')), e2: por(g('Saída Intervalo')), e3: por(g('Entrada Intervalo')), e4: por(g('Saída')),
           noturno: noct.min, trabalhado: trab, previsto: prev, saldo: d < (f.inicioVigenciaBancoHoras || f.bancoInicio || f.admissao || ini) ? 0 : movimento.saldo,
           descontoDia: movimento.suspensao ? prev : 0, descontoDsr: S.descontoDsrDia(pin, d, prev),
-          atrasoMin, ocorrencia: oc || (f.intervalo?.preAssinalado ? 'INTERVALO PRÉ-ASSINALADO ART. 71' : ''), cls, fonte: bs[0] ? bs[0].fonte : '—', mov, nsr: bs.map(b => b.nsr).join(' / ') });
+          atrasoMin, ocorrencia: oc || (f.intervalo?.preAssinalado ? 'INTERVALO PRÉ-ASSINALADO ART. 71' : ''), cls, dsrPresumido: presumido, fonte: bs[0] ? bs[0].fonte : '—', mov, nsr: bs.map(b => b.nsr).join(' / ') });
       }
       linhas.filter(l => l.descontoDia || l.descontoDsr).forEach(l => just.push(`${S.brOf(l.data)} - Suspensão: desconto dia ${S.toHHMM(l.descontoDia)}, DSR ${S.toHHMM(l.descontoDsr)} (minutos para fechamento; não cálculo salarial).`));
       const banco = S.calcBanco(pin, ini, fim);
@@ -152,7 +153,8 @@
         for (let d = de; d <= ate; d = S.addDias(d, 1)) {
           const bs = S.batidasDia(pin, d), prev = S.previstoDia(f, d), trab = S.trabalhoApuradoDia(f, d, bs);
           const movimento = S.movimentoBancoDia(pin, d, prev, trab, S.atrasoDia(pin, d, bs, prev));
-          dias.push({ data: d, previsto: prev, trabalhado: trab, saldo: movimento.saldo, ocorrencia: movimento.origem === 'escala' ? 'Folga Compensatória (Escala)' : S.ocorrenciaDia(pin, d)?.tipo || '', vigente: true });
+          const presumido = S.dsrPresumidoDia(pin, d);
+          dias.push({ data: d, previsto: prev, trabalhado: trab, saldo: movimento.saldo, ocorrencia: movimento.origem === 'escala' ? 'Folga Compensatória (Escala)' : S.ocorrenciaDia(pin, d)?.tipo || (presumido ? presumido.consolidado ? 'DSR' : 'DSR presumido' : ''), vigente: true });
           if (movimento.saldo > 0) { cred += movimento.saldo; det.push(`Crédito - Hora Extra dia ${S.brOf(d)} - Previsto ${S.toHHMM(prev)} / Realizado ${S.toHHMM(trab)} / Banco ${S.toHHMM(movimento.saldo)}`); }
           else if (movimento.saldo < 0) { deb -= movimento.saldo; det.push(`${movimento.compensacao ? 'Débito - Folga Compensatória' : 'Débito - Carga incompleta'} dia ${S.brOf(d)} - ${S.toHHMM(-movimento.saldo)}`); }
         }
@@ -177,6 +179,7 @@
       const intervalo = passado && l.previsto > 360 && bs.length === 2 && !r.abonado && !r.compensacao && !r.externo;
       const pendente = solicitacao || erro || falta || (passado && (impar || intervalo || parcial));
       const flags = { pendente, falta, impar, solicitacao, intervalo, parcial, erro };
+      if (l.dsrPresumido) return { ...flags, pendente: false, falta: false, parcial: false, intervalo: false, cor: 'purple', titulo: l.dsrPresumido.consolidado ? 'DSR consolidado' : 'DSR presumido' };
       if (erro) return { cor: 'red', titulo: 'Revisar marcações', ...flags };
       if (solicitacao) return { cor: 'blue', titulo: 'Solicitação pendente', ...flags };
       if (falta) return { cor: 'red', titulo: 'Falta não tratada', ...flags };
@@ -196,10 +199,10 @@
       const atraso = bs.length ? S.atrasoDia(f.pin, data, bs, previsto) : 0;
       const movimento = S.movimentoBancoDia(f.pin, data, previsto, trabalhado, atraso);
       const vigencia = f.inicioVigenciaBancoHoras || f.bancoInicio || f.admissao || data;
-      const l = { data, dia: S.DIAS[S.dow(data)], previsto, trabalhado, saldo: data < vigencia ? 0 : movimento.saldo };
+      const l = { data, dia: S.DIAS[S.dow(data)], previsto, trabalhado, saldo: data < vigencia ? 0 : movimento.saldo, dsrPresumido: S.dsrPresumidoDia(f.pin, data) };
       const st = S.classificacaoTratamento(l, oc, bs, hoje);
       if (compensada && !bs.length && !st.solicitacao) Object.assign(st, { pendente: false, falta: false, parcial: false, intervalo: false, cor: 'green', titulo: 'Folga Compensatória (Escala)' });
-      return { l, bs, oc, compensada, st };
+      return { l, bs, oc, compensada, presumido: l.dsrPresumido, st };
     }
 
     return { diaEmAndamento, batidasDia, paresBatidas, difMin, minutosTrabalhados, calculaNoturna, trabalhadoDia, trabalhoApuradoDia, descontoDsrDia, atrasoDia, aplicaFatorBancoDia, movimentoBancoDia, dadosFolha, resumoMensalFolha, calcBanco, classificacaoTratamento, triagemTratamentoDia };
