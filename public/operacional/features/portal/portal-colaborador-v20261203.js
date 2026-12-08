@@ -20,8 +20,8 @@ function criar(S){
     S.abrirModal(`<div class="row"><h3>Portal do Empregado — ${S.esc(f.nome)}</h3>
       <button class="btn sm ghost right" onclick="fecharModal()">✕ Fechar</button></div>
       <div class="card"><div class="grid g3">
-        <div><label>Início</label><input type="date" id="pe-ini" value="${ini}"/></div>
-        <div><label>Fim</label><input type="date" id="pe-fim" value="${hoje}"/></div>
+        <div><label for="pe-ini">Início</label><input type="date" id="pe-ini" onchange="portalGerar('${f.pin}')" value="${ini}"/></div>
+        <div><label for="pe-fim">Fim</label><input type="date" id="pe-fim" onchange="portalGerar('${f.pin}')" value="${hoje}"/></div>
         <div style="display:flex;align-items:flex-end;gap:8px">
           <button class="btn" onclick="portalGerar('${f.pin}')">Ver minha folha</button>
           ${S.portalSemPdf?'':`<button class="btn" onclick="baixarFolhaPortal('${f.pin}')">📄 Baixar PDF</button>
@@ -33,6 +33,7 @@ function criar(S){
 
   function portalGerar(pin){
     const i=S.$('pe-ini').value,f=S.$('pe-fim').value;
+    if(!i||!f||i>f){S.$('pe-out').innerHTML='<p class="alert err">Selecione um período válido.</p>';return;}
     S.$('pe-out').innerHTML=`<div class="exec-kpis folha-kpis"></div>`+S.htmlFolha(pin,i,f);
     S.kpisFolha(pin,i,f,S.$('pe-out').firstElementChild);
   }

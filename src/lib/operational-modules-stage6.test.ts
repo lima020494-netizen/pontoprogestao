@@ -44,7 +44,7 @@ test('stage 6: PIN keeps invalid feedback and opens only the matching employee p
   const callback=pin.args[2];assert.equal(callback('9999'),'PIN não encontrado.');
   assert.equal(callback('1234'),null);assert.ok(calls.some(c=>c.tipo==='fecha-pin'));
   const modal=calls.find(c=>c.tipo==='modal');assert.match(modal.conteudo,/Portal do Empregado — Maria da Silva/);
-  assert.match(modal.conteudo,/id="pe-ini" value="2026-11-01"/);assert.match(modal.conteudo,/id="pe-fim" value="2026-11-15"/);
+  assert.match(modal.conteudo,/id="pe-ini"[^>]*value="2026-11-01"/);assert.match(modal.conteudo,/id="pe-fim"[^>]*value="2026-11-15"/);
 });
 
 test('stage 6: portal rendering reuses the shared sheet and KPI results without another calculation',()=>{
@@ -98,11 +98,11 @@ test('stage 6: all legacy handlers delegate once and the composed namespace expo
   assert.ok(html.indexOf(`carregarModuloGestor('/${path}')`)<html.indexOf("carregarModuloGestor('/operacional/reports/nucleo-v20261110-etapa4.js')"));
   const count=(s:string)=>(s.match(/on(?:click|change|input|submit|keydown|keyup)=/g)||[]).length;
   const kiosk=readFileSync('public/operacional/features/quiosque/quiosque-v20261203.js','utf8');
-  assert.equal(count(html)+count(source)+count(kiosk),242,'as extrações não podem perder handlers inline');
+  assert.equal(count(html)+count(source)+count(kiosk),240,'as extrações não podem perder handlers inline');
 });
 
 test('stage 6: portal module is cached atomically without touching fiscal writes or sync',()=>{
-  const sw=readFileSync('public/ponto-offline-sw.js','utf8');assert.match(sw,/ponto-static-20261207-fechamento-v1/);assert.ok(sw.includes(`'/${path}'`));
+  const sw=readFileSync('public/ponto-offline-sw.js','utf8');assert.match(sw,/ponto-static-20261208-selecao-v1/);assert.ok(sw.includes(`'/${path}'`));
   const assets=sw.slice(sw.indexOf('const ASSETS'),sw.indexOf('self.addEventListener'));assert.doesNotMatch(assets,/\/api\/|\/rest\/|\/auth\/|pontos_pendentes/);
   assert.doesNotMatch(source,/\bfilaPonto\s*\(|\bnuvemPush\s*\(|\blocalStorage\b|\bindexedDB\b|\bsetInterval\s*\(|\bmovimentoBancoDia\s*\(|\bcalcBanco\s*\(/);
 });

@@ -59,12 +59,12 @@ test('failed historical page leaves cached punches intact',async()=>{
 test('individual bank waits for historical loading before calculating',async()=>{
  const nodes:Record<string,any>={'bh-pin':{value:'1'},'bh-ini':{value:'2026-10-01'},'bh-fim':{value:'2026-10-03'},'bh-out':{innerHTML:''}};
  let loaded=false,computed=false;
- await runInNewContext(slice('async function calcBancoView','/* F) Relatórios */')+';calcBancoView()',{...helpers,$:(id:string)=>nodes[id],esc:(v:string)=>v,garantirHistorico:async()=>{await Promise.resolve();loaded=true},calcBanco:()=>{assert.equal(loaded,true);computed=true;return {vigencia:'2026-10-03',anterior:0,creditos:0,debitos:0,atual:0,dias:[]}}});
+ await runInNewContext(slice('let BANCO_VIEW_CARGA','/* F) Relatórios */')+';calcBancoView()',{...helpers,$:(id:string)=>nodes[id],esc:(v:string)=>v,garantirHistorico:async()=>{await Promise.resolve();loaded=true},calcBanco:()=>{assert.equal(loaded,true);computed=true;return {vigencia:'2026-10-03',anterior:0,creditos:0,debitos:0,atual:0,dias:[]}}});
  assert.equal(computed,true);
 });
 test('individual bank does not calculate a misleading balance after historical failure',async()=>{
  const nodes:Record<string,any>={'bh-pin':{value:'1'},'bh-ini':{value:'2026-10-01'},'bh-fim':{value:'2026-10-03'},'bh-out':{innerHTML:''}};let calls=0;
- await runInNewContext(slice('async function calcBancoView','/* F) Relatórios */')+';calcBancoView()',{$:(id:string)=>nodes[id],garantirHistorico:async()=>{throw new Error('offline')},calcBanco:()=>{calls++}});
+ await runInNewContext(slice('let BANCO_VIEW_CARGA','/* F) Relatórios */')+';calcBancoView()',{$:(id:string)=>nodes[id],garantirHistorico:async()=>{throw new Error('offline')},calcBanco:()=>{calls++}});
  assert.equal(calls,0);
 });
 test('consolidated bank recomputes totals after historical loading',async()=>{

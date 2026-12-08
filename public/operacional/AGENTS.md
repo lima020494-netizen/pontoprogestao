@@ -10,3 +10,5 @@
 
 - Employee meal-break duration lives in `intervalo_duracao_min` (null = company default) via `gestor.intervaloRefeicao`; it only feeds analytical reports/1-on-1 and never touches tiposDo, preAssinalado, jornada or bank.
 - The employee portal/monthly link module (`portal.colaborador`) composes through `reports.nucleo` and keeps legacy delegates; it reuses shared sheet/PDF results and never reimplements tokens, calculations, offline punches or synchronization.
+
+- Employee/period changes reuse read-only legacy render handlers through gestor.colaboradores delegation; async views guard request generation and element identity to prevent stale selections. Explicit saves and exports remain user actions.

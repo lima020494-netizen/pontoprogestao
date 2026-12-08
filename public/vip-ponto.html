@@ -2116,14 +2116,13 @@ function abaRelatorios(){
   const setores=[...new Set(get('funcionarios',[]).map(f=>String(f.departamento||'').trim()||'Sem setor'))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
   $('gestor-body').innerHTML=`<div class="mod-head rel-head"><button id="rel-geral-pdf" type="button" class="btn right" onclick="baixarRelatorioAnalitico()">↓ Baixar PDF</button><div><h3>Relatórios Analíticos</h3><p class="muted">Leitura gerencial e pré-fechamento com a mesma apuração da Folha e do Banco de Horas.</p></div></div>
   <div class="rel-tabs" role="tablist" aria-label="Relatórios disponíveis">${REL_ABAS.map(([k,t])=>`<button type="button" role="tab" id="rel-tab-${k}" aria-controls="rel-content" aria-selected="${REL_TAB===k}" onclick="selecionarRelatorio('${k}')">${t}</button>`).join('')}</div>
-  <section id="rel-filtros" class="rel-filters" aria-label="Filtros dos relatórios"><div id="rel-periodo-seletor"></div><div><label for="rel-setor">Setor</label><select id="rel-setor"><option value="">Todos os setores</option>${setores.map(s=>`<option value="${esc(s)}" ${REL_SETOR===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div><div><label for="rel-pin">Colaborador</label><select id="rel-pin"><option value="">Todos os colaboradores</option>${get('funcionarios',[]).map(f=>`<option value="${esc(f.pin)}" ${REL_PIN===String(f.pin)?'selected':''}>${esc(f.nome)}</option>`).join('')}</select></div><button type="button" class="btn" onclick="aplicarFiltrosRelatorios()">Aplicar filtros</button></section>
+  <section id="rel-filtros" class="rel-filters" aria-label="Filtros dos relatórios"><div id="rel-periodo-seletor"></div><div><label for="rel-setor">Setor</label><select id="rel-setor"><option value="">Todos os setores</option>${setores.map(s=>`<option value="${esc(s)}" ${REL_SETOR===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div><div><label for="rel-pin">Colaborador</label><select id="rel-pin"><option value="">Todos os colaboradores</option>${get('funcionarios',[]).map(f=>`<option value="${esc(f.pin)}" ${REL_PIN===String(f.pin)?'selected':''}>${esc(f.nome)}</option>`).join('')}</select></div></section>
   <div id="rel-content" role="tabpanel" aria-live="polite"></div>`;
   REL_SELETOR=PontoProOperacional.obter('gestor.seletorPeriodo').criar({alvo:$('rel-periodo-seletor'),periodo:REL_INTERVALO,aoAplicar:aplicarPeriodoRelatorios});renderRelatorioAtual();
 }
 async function aplicarPeriodoRelatorios(periodo){
   if((Date.parse(periodo.fim)-Date.parse(periodo.inicio))/86400000>=366)throw new Error('Selecione um período de até 366 dias.');
-  if(CONTA){try{await garantirHistorico(periodo.inicio);}catch(e){toast('Sem conexão: exibindo o histórico disponível no aparelho.',2500);}}
-  REL_INTERVALO={...periodo};REL_DADOS=null;renderRelatorioAtual();
+  REL_INTERVALO={...periodo};REL_DADOS=null;await carregarRelatoriosAnaliticos();
 }
 function aplicarFiltrosRelatorios(){REL_SETOR=$('rel-setor')?.value||'';REL_PIN=$('rel-pin')?.value||'';REL_DADOS=null;carregarRelatoriosAnaliticos();}
 function selecionarRelatorio(k){if(!REL_ABAS.some(([id])=>id===k))return;REL_TAB=k;renderRelatorioAtual();}
@@ -2131,7 +2130,7 @@ async function carregarRelatoriosAnaliticos(){
   if(!relAnalitica())return renderRelatorioAtual();const carga=++REL_CARGA,out=$('rel-content');if(!out)return;
   out.innerHTML='<section class="module-loading" role="status"><h3>Preparando relatório</h3><span>Consolidando o período com a apuração compartilhada…</span><div class="module-loading-bar"></div></section>';
   if(CONTA){try{await garantirHistorico(REL_INTERVALO.inicio);}catch(e){toast('Sem conexão: usando os registros disponíveis neste aparelho.',2500);}}
-  if(carga!==REL_CARGA||!$('rel-content'))return;
+  if(carga!==REL_CARGA||$('rel-content')!==out)return;
   try{REL_DADOS=RELATORIOS_NUCLEO.calcularRelatoriosAnaliticos({inicio:REL_INTERVALO.inicio,fim:REL_INTERVALO.fim,setor:REL_SETOR,pin:REL_PIN,hoje:hojeISO()});renderRelatorioAtual();}
   catch(e){out.innerHTML=`<div class="alert err">${esc(e.message||'Não foi possível calcular o relatório.')}</div>`;}
 }
@@ -2679,12 +2678,30 @@ function inserirBatidaManual(pinSelecionado='',dataSelecionada=''){
   abrirModal(`<div class="row"><h3>Inserir batida manual</h3><button class="btn sm ghost right" onclick="fecharModal()">✕</button></div>
   <div class="card grid g2">
     <div><label>Funcionário</label><select id="ib-pin" ${pinSelecionado?'disabled':''}>${fs.map(f=>`<option value="${f.pin}" ${f.pin===pinSelecionado?'selected':''}>${esc(f.nome)}</option>`).join('')}</select></div>
-    <div><label>Data de início da jornada</label><input type="date" id="ib-data" value="${dataSelecionada||hojeISO()}" ${dataSelecionada?'readonly':''}/></div>
+    <div><label for="ib-data">Data de início da jornada</label><input type="date" id="ib-data" value="${dataSelecionada||hojeISO()}" ${dataSelecionada?'readonly':''}/></div>
     <div style="grid-column:1/-1">${camposQuatroBatidas('ib',pinSelecionado&&dataSelecionada?batidasJornada(pinSelecionado,dataSelecionada):[])}</div>
-    <div class="muted" style="align-self:end">As marcações do dia são ordenadas por horário automaticamente.</div>
+    <div id="ib-contexto" class="muted" role="status" style="grid-column:1/-1"></div><div class="muted" style="align-self:end">As marcações do dia são ordenadas por horário automaticamente.</div>
     <div><label for="ib-autorizou">Quem autorizou *</label><input id="ib-autorizou" required/></div>
     <div style="grid-column:1/-1"><label>Motivo (obrigatório, mín. 5 caracteres)</label><textarea id="ib-motivo" rows="2"></textarea></div>
   </div><button class="btn gold" onclick="salvarBatidaManual()">Salvar batidas</button>`);
+  atualizarContextoManual();
+}
+let MANUAL_VIEW_CARGA=0;
+async function atualizarContextoManual(){
+  const carga=++MANUAL_VIEW_CARGA,out=$('ib-contexto'),pin=$('ib-pin')?.value,dia=$('ib-data')?.value;
+  if(!out)return;if(!pin||!dia){out.textContent='Selecione um colaborador e uma data.';return;}
+  out.textContent='Carregando marcações do dia…';
+  const atual=()=>carga===MANUAL_VIEW_CARGA&&$('ib-contexto')===out&&$('ib-pin')?.value===pin&&$('ib-data')?.value===dia;
+  try{await garantirHistorico(dia);}catch(e){if(atual())out.textContent='Sem conexão: consulte os registros disponíveis no Tratamento.';return;}
+  if(!atual())return;const bs=batidasJornada(pin,dia);
+  out.textContent=bs.length?'Já registradas: '+bs.map(b=>b.tipo+' '+b.hora).join(' · '):'Nenhuma marcação registrada neste dia.';
+}
+function atualizarSelecaoModulo(id){
+  if(['bh-pin','bh-ini','bh-fim'].includes(id))return calcBancoView();
+  if(['fl-pin','fl-ini','fl-fim'].includes(id))return gerarFolha();
+  if(['rel-pin','rel-setor'].includes(id))return aplicarFiltrosRelatorios();
+  if(id==='escala-fim')return filtrarEscala();
+  if(['ib-pin','ib-data'].includes(id))return atualizarContextoManual();
 }
 function salvarBatidaManual(){
   if(oferecerReaberturaFechamento($('ib-data').value))return;
@@ -2897,9 +2914,9 @@ function subEscala(alvo){
   <div class="grid g4">
     <div><label>Período</label><select id="escala-dias" onchange="setEscPeriodo(this.value)">${[7,15,30].map(n=>`<option value="${n}" ${nd===n?'selected':''}>${n===7?'Semana':n+' dias'}</option>`).join('')}<option value="mes" ${nd==='mes'?'selected':''}>Mês completo</option></select></div>
     <div><label>Mês</label><input type="month" value="${ini.slice(0,7)}" onchange="mesEscala(this.value)"/></div>
-    <div><label>Início</label><input type="date" id="escala-inicio" value="${ini}" onchange="escIniChange(this.value)"/></div>
-    <div><label>Fim</label><input type="date" id="escala-fim" value="${fim}"/></div>
-    <div style="display:flex;align-items:flex-end;gap:6px"><button class="btn" onclick="filtrarEscala()">Filtrar</button></div>
+    <div><label for="escala-inicio">Início</label><input type="date" id="escala-inicio" value="${ini}" onchange="escIniChange(this.value)"/></div>
+    <div><label for="escala-fim">Fim</label><input type="date" id="escala-fim" value="${fim}"/></div>
+    
   </div>
   <div class="row" style="margin:10px 0">
     <select style="width:auto" onchange="setInicioSemana(this.value)"><option value="0" ${cfg.inicioSemana===0?'selected':''}>Semana inicia Domingo</option><option value="1" ${cfg.inicioSemana===1?'selected':''}>Semana inicia Segunda</option></select>
@@ -2920,7 +2937,7 @@ function subEscala(alvo){
 }
 const ESC_TRAVA_DIAS=30;
 function setEscPeriodo(n){if(n==='mes')return mesEscala(window.__escIni.slice(0,7));window.__escDias=Number(n);const i=$('escala-inicio').value||window.__escIni;window.__escIni=i;window.__escFim=addDias(i,Number(n)-1);subEscala();}
-function escIniChange(v){if(window.__escDias==='mes')return mesEscala(v.slice(0,7));if(v)$('escala-fim').value=addDias(v,(window.__escDias||7)-1);}
+function escIniChange(v){if(window.__escDias==='mes')return mesEscala(v.slice(0,7));if(v){$('escala-fim').value=addDias(v,(window.__escDias||7)-1);filtrarEscala();}}
 function filtrarEscala(){const i=$('escala-inicio').value,f=$('escala-fim').value;
   if(!i||!f||f<i)return alert('Período inválido.');if((new Date(f)-new Date(i))/864e5>30)return alert('Máximo de 31 dias.');
   window.__escIni=i;window.__escFim=f;subEscala();}
@@ -3023,10 +3040,10 @@ function subBanco(){
   const fs=get('funcionarios',[]),hoje=hojeISO();
   $('sub-body').innerHTML=`<div class="mod-head"><div><h3>Banco de Horas</h3><p class="muted">Saldos da equipe, extrato individual e fechamento do período.</p></div><button class="btn sm ghost" aria-label="Ajuda sobre banco de horas" title="Ajuda sobre banco de horas" onclick="ajudaBancoHoras()">ⓘ</button></div>
   <div id="bh-kpis" class="exec-kpis" aria-live="polite"></div>
-  <section class="mod-card"><h4 class="mod-card-t">Extrato individual</h4><div class="grid g4 mod-filters"><div><label>Funcionário</label><select id="bh-pin">${fs.map(f=>`<option value="${f.pin}">${esc(f.nome)}</option>`).join('')}</select></div>
-  <div><label>Período inicial</label><input type="date" id="bh-ini" value="${hoje.slice(0,8)}01"/></div>
-  <div><label>Período final</label><input type="date" id="bh-fim" value="${hoje}"/></div>
-  <div style="display:flex;align-items:flex-end"><button class="btn" onclick="calcBancoView()">Ver extrato</button><button class="btn ghost" style="margin-left:6px" onclick="pdfExtratoBanco()">Baixar Extrato em PDF</button></div></div>
+  <section class="mod-card"><h4 class="mod-card-t">Extrato individual</h4><div class="grid g4 mod-filters"><div><label for="bh-pin">Funcionário</label><select id="bh-pin">${fs.map(f=>`<option value="${f.pin}">${esc(f.nome)}</option>`).join('')}</select></div>
+  <div><label for="bh-ini">Período inicial</label><input type="date" id="bh-ini" value="${hoje.slice(0,8)}01"/></div>
+  <div><label for="bh-fim">Período final</label><input type="date" id="bh-fim" value="${hoje}"/></div>
+  <div style="display:flex;align-items:flex-end"><button class="btn ghost" style="margin-left:6px" onclick="pdfExtratoBanco()">Baixar Extrato em PDF</button></div></div>
   <div id="bh-out" style="margin-top:16px"></div></section>
   <section class="mod-card"><div class="row"><div><h4 class="mod-card-t">Fechamento — todos os colaboradores</h4><div class="muted">Fechamento consolidado do banco de horas.</div></div>
     <div class="right row"><button class="btn sm" onclick="pdfResumoBanco()">📄 Baixar PDF</button><button class="btn sm ghost" onclick="csvResumoBanco()">Exportar CSV</button></div></div>
@@ -3062,12 +3079,14 @@ async function renderResumoBanco(){
 }
 async function pdfResumoBanco(){return RELATORIOS_NUCLEO.pdfResumoBanco();}
 async function csvResumoBanco(){return RELATORIOS_NUCLEO.csvResumoBanco();}
+let BANCO_VIEW_CARGA=0;
 async function calcBancoView(){
+  const carga=++BANCO_VIEW_CARGA;
   const pin=$('bh-pin').value,ini=$('bh-ini').value,fim=$('bh-fim').value,out=$('bh-out');
   if(!pin||!ini||!fim||ini>fim){out.innerHTML='<div class="alert err">Informe um colaborador e período válidos.</div>';return;}
   out.innerHTML='<div class="muted" role="status">Carregando histórico…</div>';
-  try{await garantirHistorico(ini);}catch(e){if($('bh-out')===out)out.innerHTML='<div class="alert err">Não foi possível carregar o histórico. Tente novamente antes de conferir os saldos.</div>';return;}
-  if($('bh-out')!==out||$('bh-pin').value!==pin||$('bh-ini').value!==ini||$('bh-fim').value!==fim)return;
+  try{await garantirHistorico(ini);}catch(e){if(carga===BANCO_VIEW_CARGA&&$('bh-out')===out)out.innerHTML='<div class="alert err">Não foi possível carregar o histórico. Tente novamente antes de conferir os saldos.</div>';return;}
+  if(carga!==BANCO_VIEW_CARGA||$('bh-out')!==out||$('bh-pin').value!==pin||$('bh-ini').value!==ini||$('bh-fim').value!==fim)return;
   const b=calcBanco(pin,ini,fim);
   out.innerHTML=`<div class="muted">Vigência do banco: ${brOf(b.vigencia)}${ini<b.vigencia?' · Dias anteriores aparecem para conferência, sem movimentar o saldo.':''}</div><div class="bh-mini">
     ${[['Saldo anterior',toSaldo(b.anterior),''],['Créditos','+'+toHHMM(b.creditos),'pos'],['Débitos','-'+toHHMM(b.debitos),'neg'],['Saldo atual',toSaldo(b.atual),b.atual<0?'neg':b.atual>0?'pos':'']]
@@ -3200,10 +3219,10 @@ function abaFolha(){
   <section class="pacote-hero"><div class="pacote-ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></div><div class="pacote-txt"><strong>Pacote do Contador em 1 clique</strong><small>Espelhos de ponto em PDF, AFD e planilha analítica do mês selecionado.</small>${statusFechamentoHTML()}</div><div class="pacote-acao"><div><label for="fl-mes">Mês / Ano</label><input type="month" id="fl-mes" value="${hoje.slice(0,7)}" onchange="periodoMesFolha()"/></div><button id="fl-pacote" class="btn gold" onclick="pacoteContador()">Baixar pacote (.ZIP)</button></div></section>
   <section class="mod-card"><h4 class="mod-card-t">Conferência individual</h4>
   <div class="grid g4">
-    <div><label>Funcionário (inclui desligados)</label><select id="fl-pin">${fs.map(f=>`<option value="${f.pin}">${esc(f.nome)}${f.status==='Desligado'?' (desligado)':''}</option>`).join('')}</select></div>
-    <div><label>Período — início</label><input type="date" id="fl-ini" value="${hoje.slice(0,8)}01"/></div>
-    <div><label>Período — fim</label><input type="date" id="fl-fim" value="${hoje}"/></div>
-    <div style="display:flex;align-items:flex-end;gap:6px"><button class="btn gold" onclick="gerarFolha()">Gerar</button></div>
+    <div><label for="fl-pin">Funcionário (inclui desligados)</label><select id="fl-pin">${fs.map(f=>`<option value="${f.pin}">${esc(f.nome)}${f.status==='Desligado'?' (desligado)':''}</option>`).join('')}</select></div>
+    <div><label for="fl-ini">Período — início</label><input type="date" id="fl-ini" value="${hoje.slice(0,8)}01"/></div>
+    <div><label for="fl-fim">Período — fim</label><input type="date" id="fl-fim" value="${hoje}"/></div>
+    
   </div>
   <div class="folha-actions" role="group" aria-label="Exportar folha de ponto">
     <button class="btn sm" onclick="baixarPDFFolha()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6v20h12V6zM14 2v5h5M8 12h8M8 16h8"/></svg>Baixar PDF</button>
@@ -3226,7 +3245,17 @@ function periodoFolhaValido(){
   if((Date.parse(fim)-Date.parse(ini))/86400000>=366){toast('Selecione um período de até 366 dias.',4000);return null;}
   return {ini,fim};
 }
-async function gerarFolha(){const p=periodoFolhaValido();if(!p)return;try{await garantirHistorico(p.ini);}catch(e){}$('fl-out').innerHTML=htmlFolha($('fl-pin').value,p.ini,p.fim);kpisFolha($('fl-pin').value,p.ini,p.fim);}
+let FOLHA_VIEW_CARGA=0;
+async function gerarFolha(){
+  const carga=++FOLHA_VIEW_CARGA,out=$('fl-out'),kpis=$('fl-kpis'),pin=$('fl-pin')?.value,p=periodoFolhaValido();
+  if(!out)return;if(kpis)kpis.innerHTML='';
+  if(!p||!pin){out.innerHTML='<p class="muted">Selecione um colaborador e período válidos.</p>';return;}
+  const atual=()=>carga===FOLHA_VIEW_CARGA&&$('fl-out')===out&&$('fl-pin')?.value===pin&&$('fl-ini')?.value===p.ini&&$('fl-fim')?.value===p.fim;
+  out.innerHTML='<p class="muted" role="status">Carregando histórico…</p>';
+  let parcial=false;try{await garantirHistorico(p.ini);}catch(e){parcial=true;}
+  if(!atual())return;
+  out.innerHTML=(parcial?'<div class="alert err" role="status">Sem conexão: conferência parcial com os registros disponíveis no aparelho.</div>':'')+htmlFolha(pin,p.ini,p.fim);kpisFolha(pin,p.ini,p.fim,kpis);
+}
 /* Presentation only: reads the same dadosFolha/resumoMensalFolha used by screen and PDF. */
 function kpisFolha(pin,ini,fim,el=$('fl-kpis')){if(!el||!pin)return;let d;try{d=dadosFolha(pin,ini,fim);}catch(e){el.innerHTML='';return;}if(!d||!d.tot){el.innerHTML='';return;}
   const r=resumoMensalFolha(d),bm=d.banco?d.banco.creditos-d.banco.debitos:0;
@@ -3638,6 +3667,6 @@ function abaAssinatura(){
 /* Administração de clientes, cobrança e página comercial: somente na área protegida /admin. */
 </script>
 
-<script>if(!MODO_QUIOSQUE_LEVE)PontoProOperacional.obter('gestor.colaboradores').iniciar(()=>get('funcionarios',[]));</script>
+<script>if(!MODO_QUIOSQUE_LEVE)PontoProOperacional.obter('gestor.colaboradores').iniciar(()=>get('funcionarios',[]),atualizarSelecaoModulo);</script>
 </body>
 </html>

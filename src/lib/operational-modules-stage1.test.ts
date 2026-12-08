@@ -98,7 +98,7 @@ test('stage 1: compatibility aliases delegate to the extracted module and inline
   assert.match(html, /function cpfMascarado\(c\)\{return PontoProOperacional\.obter\('core\.formatos'\)\.cpfMascarado\(c\);\}/);
   const kioskSource=moduleSource('operacional/features/quiosque/quiosque-v20261203.js');
   const handlers=(value:string)=>(value.match(/on(?:click|change|input|submit|keydown|keyup)=/g)||[]).length;
-  assert.equal(handlers(html)+handlers(kioskSource),238);
+  assert.equal(handlers(html)+handlers(kioskSource),234);
 });
 
 test('stage 1: modules add no Supabase, storage, queue, export or polling behavior', () => {
@@ -112,7 +112,7 @@ test('stage 1: modules add no Supabase, storage, queue, export or polling behavi
 
 test('stage 1: service worker caches all new shell modules atomically and still excludes account data', () => {
   const sw = readFileSync('public/ponto-offline-sw.js', 'utf8');
-  assert.match(sw, /ponto-static-20261207-fechamento-v1/);
+  assert.match(sw, /ponto-static-20261208-selecao-v1/);
   for (const path of modulePaths) assert.ok(sw.includes(`'/${path}'`), path);
   const assets = sw.slice(sw.indexOf('const ASSETS'), sw.indexOf('self.addEventListener'));
   assert.doesNotMatch(assets, /\/api\/|\/rest\/|\/auth\/|pontos_pendentes/);
