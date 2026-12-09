@@ -1,3 +1,9 @@
+# Prioridade visual — Harbor Fog (somente prévia)
+- [ ] Ícones SVG únicos em Gestor, Quiosque, Portal, avisos, ajuda e documentos.
+- [ ] Paleta Harbor Fog e status centralizados; eliminar cores do ZIP em telas/documentos/manifest.
+- [ ] Recolorir logos sem mudar desenho/fonte; atualizar favicon e ícones instalados.
+- [ ] Conferência visual, regressão e build verdes; salvar partes estáveis, nunca publicar.
+
 # Roadmap
 
 ## Etapa 2 — DSR móvel, fechamento e carregamento automático (prévia, sem publicar)

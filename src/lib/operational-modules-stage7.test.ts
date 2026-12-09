@@ -113,13 +113,14 @@ test('stage 7: every legacy kiosk handler delegates once and inline handlers are
 test('stage 7: fiscal punch and receipt engines remain byte-for-byte unchanged',()=>{
   const digest=(start:string,end:string)=>createHash('sha256').update(html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)+start.length))).digest('hex');
   assert.equal(digest('async function registrarPonto(){','function confirmacaoRapida(f,b){'),'505f16ca03e0f55492effd2ae63871052837a193a8155f15708d64f74e9c5a98');
-  assert.equal(digest('/* ============================== COMPROVANTE TÉRMICO','/* ============================== PIN GESTOR / PORTAL'),'2dcdfdef74851fc8eb966f04cce52031c55002b88da6c0f7e3c7a23fe2bc0454');
+  // Harbor Fog: only printer-indicator glyph and close-button SVG changed; receipt bytes remain protected below.
+  assert.equal(digest('/* ============================== COMPROVANTE TÉRMICO','/* ============================== PIN GESTOR / PORTAL'),'2bdf19a011fba124bd769646ae7ceb2f76af3d25e766faa37265032529ef5005');
   assert.doesNotMatch(source,/\bregistrarPonto\s*\(|\bproximoNSR\s*\(|\bfilaAdd\s*\(|\bfilaPonto\s*\(|\bnuvemPush\s*\(|\bsincronizarPendentes\s*\(|\blocalStorage\b|\bindexedDB\b|\bfetch\s*\(|\bsetInterval\s*\(|\bimprimirComprovante\s*\(/);
 });
 
 test('stage 7: kiosk module is cached atomically without APIs, auth or company data',()=>{
   const sw=readFileSync('public/ponto-offline-sw.js','utf8');
-  assert.match(sw,/ponto-static-20261208-selecao-v1/);assert.ok(sw.includes(`'/${path}'`));
+  assert.match(sw,/ponto-static-20261209-harbor-v1/);assert.ok(sw.includes(`'/${path}'`));
   const assets=sw.slice(sw.indexOf('const ASSETS'),sw.indexOf('self.addEventListener'));
   assert.doesNotMatch(assets,/\/api\/|\/rest\/|\/auth\/|pontos_pendentes/);
 });

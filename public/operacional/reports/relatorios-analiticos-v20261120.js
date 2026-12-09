@@ -179,18 +179,18 @@
       if (intervalo) {
         for (const bl of modelo.blocos) {
           if (y > 250) { doc.addPage(); y = S.pdfCabecalhoPadrao(doc, titulo, modelo.subtitulo); }
-          doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(3, 68, 108); doc.text(bl.titulo + ' — ' + bl.body.length, 10, y + 3); y += 5;
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...namespace.corVisual('blue')); doc.text(bl.titulo + ' — ' + bl.body.length, 10, y + 3); y += 5;
           y = S.pdfTabelaPadrao(doc, { y, titulo, sub: modelo.subtitulo, head: bl.head, body: bl.body.length ? bl.body : [[bl.vazio, '', '', '', '', '', '']], widths: [20, 25, 49, 21, 22, 25, 28], fontSize: 8 }) + 6;
         }
         y += 2;
       } else y = S.pdfTabelaPadrao(doc, { y, titulo, sub: modelo.subtitulo, head: modelo.head, body: modelo.body, widths: [25, 40, 30, 30, 30, 35], fontSize: 8 }) + 8;
       if (y > 185) { doc.addPage(); y = S.pdfCabecalhoPadrao(doc, titulo, modelo.subtitulo); }
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(3, 68, 108); doc.text('Anotações do alinhamento', 10, y + 4);
-      doc.setDrawColor(226, 232, 240); doc.setFillColor(248, 250, 252); doc.roundedRect(10, y + 8, 190, 35, 2, 2, 'FD');
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(11, 33, 48);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...namespace.corVisual('blue')); doc.text('Anotações do alinhamento', 10, y + 4);
+      doc.setDrawColor(...namespace.corVisual('mist')); doc.setFillColor(...namespace.corVisual('paper')); doc.roundedRect(10, y + 8, 190, 35, 2, 2, 'FD');
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...namespace.corVisual('ink'));
       const notas = doc.splitTextToSize(String(anotacoes || 'Sem anotações complementares.'), 180);
       for(let i=0;i<notas.length;i+=9){if(i){doc.addPage();y=S.pdfCabecalhoPadrao(doc,titulo,modelo.subtitulo);}doc.text(notas.slice(i,i+9),15,y+16);}
-      const sy = y + 58; doc.setDrawColor(82, 101, 122); doc.line(15, sy, 90, sy); doc.line(120, sy, 195, sy);
+      const sy = y + 58; doc.setDrawColor(...namespace.corVisual('blue')); doc.line(15, sy, 90, sy); doc.line(120, sy, 195, sy);
       doc.setFontSize(8); doc.text('Colaborador', 52.5, sy + 5, { align: 'center' }); doc.text('Gestor responsável', 157.5, sy + 5, { align: 'center' });
       doc.text('Local/data: ____________________________________', 15, sy + 16);
       S.pdfRodapesPadrao(doc, S.getConta() || 'Gestor');
