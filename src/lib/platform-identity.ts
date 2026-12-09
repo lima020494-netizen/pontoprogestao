@@ -1,3 +1,4 @@
+import palette from "../../public/operacional/visual/paleta.json";
 import officialLogo from "@/assets/ponto-pro-gestao-logo-harbor.png.asset.json";
 
 export const PLATFORM_LOGO = officialLogo.url;
@@ -21,5 +22,5 @@ export function contrastRatio(a: string, b: string) {
 }
 export function readableTextColor(requested: string, background: string) {
   if (contrastRatio(requested, background) >= 4.5) return requested;
-  return contrastRatio("#ffffff", background) > contrastRatio("#263746", background) ? "#ffffff" : "#263746";
+  return contrastRatio("#ffffff", background) > contrastRatio(palette.ink, background) ? "#ffffff" : palette.ink;
 }

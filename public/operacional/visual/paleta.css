@@ -36,3 +36,6 @@ html.troca-empresa,html.troca-empresa body{background:var(--harbor-mist)}html.tr
 .ind-green{border-left:4px solid var(--status-regular)}.ind-red{border-left:4px solid var(--status-falta)}.ind-orange{border-left:4px solid var(--status-esquecimento)}.ind-purple{border-left:4px solid var(--status-dsr)}
 .status-day,.hr-status{color:var(--harbor-ink)}
 .pp-status-dot{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--status-regular)}
+/* Status hue stays exact on accents; compact labels use neutral ink for AA. */
+.status-day,.day-badge,.rel-badge,.mv-badge,.tag,.hr-status{color:var(--harbor-ink)}
+#gestor-body .pacote-hero label,#gestor-body .pacote-hero small,#gestor-hub .mv-hero p{color:var(--harbor-paper)}

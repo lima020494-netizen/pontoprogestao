@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { developerInfoSchema } from "./developer-info";
+import palette from "../../public/operacional/visual/paleta.json";
 import { resolvePlatformLogo } from "./platform-identity";
 
 const publicLogo = z.string().max(1400000).refine(v => v === "" || /^https:\/\//.test(v) || /^\/__l5e\/assets-v1\/[A-Za-z0-9/_ .-]+$/.test(v) || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v), "Use uma imagem HTTPS ou PNG/JPG/WebP.");
 // Retain legacy field names for stored settings, but never apply legacy palettes.
-export const OFFICIAL_IDENTITY = { primary_color: "#4A7C9C", accent_color: "#A8C1D1", text_color: "#263746" } as const;
+export const OFFICIAL_IDENTITY = { primary_color: palette.blue, accent_color: palette.cloud, text_color: palette.ink } as const;
 export const appSettingsSchema = z.object({
   app_name: z.string().trim().min(1).max(80),
   logo_url: publicLogo,

@@ -28,6 +28,7 @@ html.troca-empresa,html.troca-empresa body{background:var(--harbor-mist)}html.tr
 .status-day,.hr-status{color:var(--harbor-ink)}
 .pp-status-dot{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--status-regular)}
 '''
+css+='\n.status-day,.day-badge,.rel-badge,.mv-badge,.tag,.hr-status{color:var(--harbor-ink)}\n'
 (root/'public/operacional/visual/paleta.css').write_text(css)
 # All modern screens share the same literal source, with OKLCH neutral root tokens.
 f=root/'src/styles.css';s=f.read_text();marker='/* Harbor Fog shared source */';s=s[:s.index(marker)] if marker in s else s

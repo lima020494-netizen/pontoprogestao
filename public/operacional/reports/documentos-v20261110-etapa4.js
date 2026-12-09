@@ -15,7 +15,9 @@ function rodapeDocumentoHTML(usuario){const m=S.identidadeDocumento(usuario);ret
 function rodapeLegal(usuario){const m=S.identidadeDocumento(usuario);return `Gerado em ${m.quando} • Usuário: ${m.usuario} • Gestor: ${m.gestor} • ${m.app}`;}
 function pdfCabecalhoPadrao(doc,titulo,subtitulo=''){
   const e=S.get('empregador',{})||{},end=[e.logradouro,e.numero,e.complemento,e.bairro,`${e.cidade||''}/${e.uf||''}`,e.cep&&`CEP ${e.cep}`].filter(Boolean).join(', ');
-  if(e.logo){try{doc.addImage(e.logo,(e.logo.match(/image\/(png|jpe?g)/i)||[,'PNG'])[1].toUpperCase().replace('JPG','JPEG'),10,7,27,18);}catch(_){}}
+  const platformImage=typeof document!=='undefined'?document.getElementById('logo-app'):null;
+  if(e.logo){try{doc.addImage(e.logo,(e.logo.match(/image\/(png|jpe?g)/i)||[,'PNG'])[1].toUpperCase().replace('JPG','JPEG'),10,7,27,18);}catch(_){}}else if(platformImage?.complete&&platformImage.naturalWidth){try{doc.addImage(platformImage,'PNG',10,7,27,18);}catch(_){}}
+
   doc.setTextColor(...namespace.corVisual('blue'));doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(String(e.fantasia||e.razao||'Ponto Pro Gestão').slice(0,64),41,11);
   doc.setTextColor(...namespace.corVisual('blue'));doc.setFontSize(9);doc.text(String(e.razao||'Empregador não informado').slice(0,92),41,16);
   doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.text(`${e.tipo||'CNPJ'}: ${e.doc||'—'} • CEI/CAEPF/CNO: ${e.cei||'—'}`,41,21);doc.text(String(end||'Endereço não informado').slice(0,112),41,25);

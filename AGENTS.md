@@ -35,7 +35,7 @@
 - APK aliases share one redirect URL; terminal links to /download.
 - Manual overnight type/jornada persist in punch JSON; civil timestamps stay unchanged.
 - /gestor and /quiosque reuse the HTML engine via mode-aware iframe and scoped treatment styles; Supabase session alone grants manager access (PIN is kiosk/portal-only), avoiding duplicated fiscal/auth engines.
-- Identity schemas normalize legacy color fields to the fixed institutional palette; surface tokens govern light admin/manager and dark kiosk without recoloring official sheets. Known legacy platform logos resolve to the current CDN asset; custom company logos remain untouched.
+- Identity uses public/operacional/visual/paleta.json and generated CSS (scripts/generate-visual-palette.py); screen/PDF colors share tokens to prevent divergence. Legacy platform logos resolve to the current CDN asset; custom company logos stay untouched.
 - Manager kiosk links and QR contain only the same-origin /quiosque URL, never account identifiers or credentials; opening another device still requires the existing company sign-in.
 - Manager limits follow plans; hidden reserves never count.
 - Accountant closing excludes open/future absences without altering PDF calculations.

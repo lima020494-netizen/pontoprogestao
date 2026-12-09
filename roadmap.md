@@ -1,8 +1,8 @@
 # Prioridade visual — Harbor Fog (somente prévia)
-- [ ] Ícones SVG únicos em Gestor, Quiosque, Portal, avisos, ajuda e documentos.
-- [ ] Paleta Harbor Fog e status centralizados; eliminar cores do ZIP em telas/documentos/manifest.
-- [ ] Recolorir logos sem mudar desenho/fonte; atualizar favicon e ícones instalados.
-- [ ] Conferência visual, regressão e build verdes; salvar partes estáveis, nunca publicar.
+- [x] Ícones SVG e pontos de status aplicados; logos principal/Gestor recoloridas, favicon/manifest/abertura Android atualizados.
+- [x] Paleta/status compartilhados em paleta.json e variáveis; principais cores listadas do ZIP removidas das telas/documentos ativos.
+- [x] 412 testes aprovados; último build verde. Prévia com dados fictícios: comercial, login, Gestor, Tratamento, relatórios, folha, Portal e Quiosque 384×640; quatro PDFs baixados/renderizados e comprovante/ponte de impressão protegidos por testes.
+- [ ] Créditos esgotados: revisão final das cores secundárias após a última compactação em variáveis, AA completo de todos os estados, /admin autenticado, todos os ícones dinâmicos, segunda página da ficha e teste físico dos ícones/APK/impressão pendentes. Nada publicado; conta real não testada.
 
 # Roadmap
 
@@ -10,7 +10,7 @@
 - [x] 1. DSR móvel semanal (segunda–domingo) para quem não tem escala própria na semana: primeira ausência útil elegível, somente uma por semana, domingo sem fator nesse caso, desfazer com auditoria e efeito imediato sem falta/débito. Dez testes novos; regressão completa com 399 testes e build verdes. Prévia com dados fictícios confirmou DSR roxo, desfazer, retorno da falta, domingo 480→960 e nenhum erro; conta real não testada.
 - [x] 2. “Ponto fechado até” por empresa no armazenamento existente; Pacote do Contador sugere o fim do mês e permite gerar sem fechar; aviso lista DSRs presumidos sem impedir; fechamento consolida com auditoria, bloqueia ajustes diários/manuais/escalas e oferece reabertura somente ao gestor com motivo/auditoria. Reaberto, o DSR volta a ser revisável sem gerar falta/débito. Oito testes novos; 407 testes e build verdes. Não houve tempo para a conferência visual do pacote nem teste com conta real antes de esgotar os créditos.
 - [x] 3. Seleção automática em Banco, Folha, Relatórios, Escalas, Portal e contexto manual; demais módulos revisados. 410 testes e build verdes. Prévia com dados fictícios confirmou troca de colaborador/data sem botão extra; sessão real não testada. Exportações e salvamentos permanecem explícitos.
-- [ ] 4. Pendente por esgotamento de créditos: inventário de ícones concluído, mas substituição não validada e descartada para manter a prévia estável. Retomar SVGs leves por contexto, com conferência Gestor/Quiosque/Portal/PDFs/comprovantes após disponibilizar créditos.
+- [x] 4. Substituição visual salva na prioridade Harbor Fog acima; revisão exaustiva permanece pendente, sem descartar o trabalho estável.
 - Restrições: não alterar NSR, PIN, fila IndexedDB/offline, sincronização, meia-noite, hora oficial, comprovante, vínculo/licença, autenticação/RLS ou outras regras de banco; testes e build verdes; nunca publicar.
 
 ## Etapa 1 — Quiosque estável e domingo (prévia, sem publicar)
