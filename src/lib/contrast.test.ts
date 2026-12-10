@@ -6,7 +6,7 @@ import { contrastRatio } from './platform-identity';
 const html = readFileSync(new URL('../../public/vip-ponto.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const page = readFileSync(new URL('../components/conheca-page.tsx', import.meta.url), 'utf8');
-const navy = '#4A7C9C'; // fundo institucional escuro usado em faixas, cabeçalhos e barras
+const navy = '#03446c'; // fundo institucional escuro usado em faixas, cabeçalhos e barras
 
 // Declaração de um seletor específico, mesmo quando ele faz parte de uma lista de seletores.
 function declaration(selector: string, file: string): string {
@@ -20,11 +20,10 @@ function declaration(selector: string, file: string): string {
 }
 
 function colorOf(decl: string, selector: string): string {
-  const color=/color:\s*([^;]+)/.exec(decl)?.[1];
-  assert.ok(color, `cor não declarada em ${selector}`);
-  const tokens:Record<string,string>={'var(--harbor-paper)':'#FFFFFF','var(--harbor-mist)':'#D8E6F0','var(--harbor-ink)':'#263746'};
-  return tokens[color]||color;
-
+  const hex = /color:\s*#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b/.exec(decl)?.[1];
+  assert.ok(hex, `cor não declarada em ${selector}: ${decl}`);
+  const full = hex.length === 3 ? hex.split('').map(c => c + c).join('') : hex;
+  return full.toLowerCase();
 }
 
 function gradientStops(name: string): [string, string] {
@@ -43,18 +42,21 @@ test('schedule band stays readable while the row is hovered', () => {
   assert.ok(contrastRatio(colorOf(declaration('#gestor-body tr:hover td.dept-head', html), 'tr:hover td.dept-head'), navy) >= 4.5);
 });
 
-test('month label of the accountant package stays readable on its blue surface', () => {
-  assert.ok(contrastRatio('#FFFFFF',navy)>=4.5);
+test('month label of the accountant package banner is light on the navy hero', () => {
+  assert.ok(contrastRatio(colorOf(declaration('#gestor-body .pacote-hero label', html), '.pacote-hero label'), navy) >= 4.5);
 });
 
-test('indicator cards keep readable neutral text on paper with semantic status accents', () => {
-  const paletteCSS=readFileSync(new URL('../../public/operacional/visual/paleta.css',import.meta.url),'utf8');
-  assert.ok(contrastRatio('#263746','#FFFFFF')>=4.5);
-  assert.match(paletteCSS,/\.ind-green,\.ind-red,\.ind-orange,\.ind-purple,\.ind-navy\{background:var\(--harbor-paper\);color:var\(--harbor-ink\)/);
+test('indicator cards use gradient stops dark enough for white text', () => {
+  for (const name of ['ind-green', 'ind-red', 'ind-orange']) {
+    const [first, second] = gradientStops(name);
+    const lightest = contrastRatio(first, '#ffffff') < contrastRatio(second, '#ffffff') ? first : second;
+    assert.ok(contrastRatio(lightest, '#ffffff') >= 4.5, `${name}: branco sobre ${lightest} rende ${contrastRatio(lightest, '#ffffff').toFixed(2)}`);
+  }
 });
 
 test('soft text token clears AA on every light surface used by the manager', () => {
-  const soft = '#263746';
+  const soft = /--soft:\s*(#[0-9a-fA-F]{6})/.exec(html)?.[1];
+  assert.ok(soft, 'token --soft ausente');
   for (const surface of ['#ffffff', '#f8fafc', '#fef2f2', '#eff6ff', '#fff7ed', '#f0fdf4']) {
     assert.ok(contrastRatio(soft, surface) >= 4.5, `${soft} sobre ${surface} rende ${contrastRatio(soft, surface).toFixed(2)}`);
   }
@@ -72,9 +74,11 @@ test('treatment cards and timeline use the soft token', () => {
   }
 });
 
-test('commercial eyebrow clears AA on Harbor Fog light surfaces', () => {
-  assert.ok(contrastRatio('#263746','#F9FCFF')>=4.5);
-  assert.match(css,/--commercial-eyebrow: var\(--harbor-ink\)/);
+test('commercial eyebrow clears AA on the navy storefront background', () => {
+  const eyebrow = /--commercial-eyebrow:\s*(#[0-9a-fA-F]{6})/.exec(css)?.[1];
+  assert.ok(eyebrow, 'token --commercial-eyebrow ausente');
+  assert.ok(contrastRatio(eyebrow, navy) >= 4.5);
+  assert.match(css, /\.commercial-eyebrow\s*\{\s*color:\s*var\(--commercial-eyebrow\);\s*\}/);
 });
 
 test('storefront eyebrows use the high contrast class, not primary', () => {

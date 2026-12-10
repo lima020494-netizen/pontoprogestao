@@ -109,7 +109,7 @@ async function atestadoTecnico(){
   <p>A emissão deste documento não constitui homologação oficial. A validade das declarações depende da revisão e assinatura do responsável técnico, que assume a responsabilidade pela veracidade das informações e pela configuração utilizada.</p>
   <p>${S.esc(d.cidade)}, ${S.brOf(S.isoOf(dt))}.</p>
   <div class="assin"><div>${S.esc(d.nome)}<br>Desenvolvedor / Responsável técnico</div><div>${S.esc(e.razao||'Empregador')}<br>Ciente do empregador</div></div>${S.rodapeDocumentoHTML(S.getConta()||'Responsável técnico')}</div>`;
-  S.abrirModal(`<div class="row"><h3>Atestado Técnico</h3><button class="btn sm right" onclick="pdfAtestadoTecnico()"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text pp-icon" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg> Baixar PDF</button><button class="btn sm ghost" onclick="fecharModal()"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x pp-icon" aria-hidden="true" focusable="false"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div id="at-body">${html}</div>`);
+  S.abrirModal(`<div class="row"><h3>Atestado Técnico</h3><button class="btn sm right" onclick="pdfAtestadoTecnico()">📄 Baixar PDF</button><button class="btn sm ghost" onclick="fecharModal()">✕</button></div><div id="at-body">${html}</div>`);
   S.log('Emitiu Atestado Técnico e Termo de Responsabilidade');
 }
 async function pdfAtestadoTecnico(){
@@ -121,7 +121,7 @@ async function pdfAtestadoTecnico(){
   y=S.pdfTabelaPadrao(doc,{y,titulo,sub,head:['Identificação','Dados'],body,widths:[48,142]})+4;
   y=S.pdfTabelaPadrao(doc,{y,titulo,sub,head:['Declarações e responsabilidade'],body:[...out.querySelectorAll('p')].map(p=>[p.textContent.trim()]),widths:[190],fontSize:8})+16;
   if(y+16>275){doc.addPage();y=S.pdfCabecalhoPadrao(doc,titulo,sub)+16;}
-  const d=S.devCfg(),e=S.get('empregador',{})||{};doc.setDrawColor(...namespace.corVisual('ink'));doc.line(10,y,95,y);doc.line(115,y,200,y);doc.setFontSize(8);
+  const d=S.devCfg(),e=S.get('empregador',{})||{};doc.setDrawColor(120,135,151);doc.line(10,y,95,y);doc.line(115,y,200,y);doc.setFontSize(8);
   doc.text(doc.splitTextToSize(`${d.nome}\nDesenvolvedor / Responsável técnico`,85),52.5,y+5,{align:'center'});doc.text(doc.splitTextToSize(`${e.razao||'Empregador'}\nCiente do empregador`,85),157.5,y+5,{align:'center'});
   S.pdfRodapesPadrao(doc,S.getConta()||'Responsável técnico');doc.save('Atestado_Tecnico.pdf');S.log('Exportou PDF do Atestado Técnico');
 }

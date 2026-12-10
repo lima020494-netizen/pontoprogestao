@@ -3,7 +3,7 @@
 (function(ns){
 'use strict';
 const DIAS_CURTOS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
-const CORES=['#4A7C9C','#A8C1D1','#4A7C9C','#A8C1D1'];
+const CORES=['#03446C','#1E86C0','#0B7A75','#B7791F','#7B4FA0','#C2410C','#2F6F3E','#9D174D'];
 function iniciais(nome){return String(nome||'?').split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase()||'?';}
 function corDe(pin){let h=0;for(const c of String(pin||''))h=(h*31+c.charCodeAt(0))>>>0;return CORES[h%CORES.length];}
 function inicioSemana(S,iso){const d=S.dow(iso);return S.addDias(iso,-(d===0?6:d-1));}

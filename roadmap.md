@@ -1,8 +1,9 @@
-# Prioridade visual — Harbor Fog (somente prévia)
-- [x] Ícones SVG e pontos de status aplicados; logos principal/Gestor recoloridas, favicon/manifest/abertura Android atualizados.
-- [x] Paleta/status compartilhados em paleta.json e variáveis; principais cores listadas do ZIP removidas das telas/documentos ativos.
-- [x] 412 testes aprovados; último build verde. Prévia com dados fictícios: comercial, login, Gestor, Tratamento, relatórios, folha, Portal e Quiosque 384×640; quatro PDFs baixados/renderizados e comprovante/ponte de impressão protegidos por testes.
-- [ ] Créditos esgotados: revisão final das cores secundárias após a última compactação em variáveis, AA completo de todos os estados, /admin autenticado, todos os ícones dinâmicos, segunda página da ficha e teste físico dos ícones/APK/impressão pendentes. Nada publicado; conta real não testada.
+# Cores — volta da paleta original com contorno dourado (somente prévia)
+- [x] Paleta anterior restaurada em Gestor, Portal, /admin, PDFs, manifest e Capacitor; ícones SVG mantidos.
+- [x] Contorno dourado fino em hero, avatar/notificações, KPI Em jornada, botões principais e item ativo do menu; /admin no botão principal.
+- [x] Quiosque, favicon, PWA e APK do Quiosque como antes; APK/logo do Gestor com detalhes dourados (opção 4).
+- [x] Varredura: nenhuma cor Harbor Fog no código; testes e build verdes.
+- [ ] Conferência em aparelho real e /admin com conta real (exige login do dono); novo APK precisa ser gerado e reinstalado.
 
 # Roadmap
 

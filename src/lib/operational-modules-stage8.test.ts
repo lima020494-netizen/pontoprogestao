@@ -46,7 +46,6 @@ test('stage 8: cleanup removes only obsolete inline handlers and preserves the a
 test('stage 8: fiscal punch and receipt engines remain byte-for-byte unchanged',()=>{
   const digest=(start:string,end:string)=>createHash('sha256').update(html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)+start.length))).digest('hex');
   assert.equal(digest('async function registrarPonto(){','function confirmacaoRapida(f,b){'),'505f16ca03e0f55492effd2ae63871052837a193a8155f15708d64f74e9c5a98');
-  // Harbor Fog: only printer-indicator glyph and close-button SVG changed; receipt bytes remain protected below.
   assert.equal(digest('/* ============================== COMPROVANTE TÉRMICO','/* ============================== PIN GESTOR / PORTAL'),'2bdf19a011fba124bd769646ae7ceb2f76af3d25e766faa37265032529ef5005');
   assert.equal((html.match(/async function registrarPonto\(\)\{/g)||[]).length,1);
   assert.equal((html.match(/function proximoNSR\(/g)||[]).length,1);
@@ -54,7 +53,7 @@ test('stage 8: fiscal punch and receipt engines remain byte-for-byte unchanged',
 
 test('stage 8: offline cache advances atomically without caching APIs, auth or company data',()=>{
   const sw=readFileSync('public/ponto-offline-sw.js','utf8');
-  assert.match(sw,/ponto-static-20261209-harbor-v1/);
+  assert.match(sw,/ponto-static-20261210-cores-v1/);
   assert.ok(sw.includes("'/operacional/features/quiosque/quiosque-v20261203.js'"));
   assert.ok(sw.includes("'/operacional/features/portal/portal-colaborador-v20261203.js'"));
   const assets=sw.slice(sw.indexOf('const ASSETS'),sw.indexOf('self.addEventListener'));

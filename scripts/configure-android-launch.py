@@ -18,11 +18,10 @@ def configure(root: Path, icon: Path):
   <item android:width="96dp" android:height="96dp" android:gravity="center" android:drawable="@drawable/ponto_launch_icon" />
 </layer-list>
 ''')
-    background = '#103048' if 'quiosque' in icon.name.lower() else '#D8E6F0'
     values = res / 'values'
     (values / 'ponto_launch_colors.xml').write_text('''<?xml version="1.0" encoding="utf-8"?>
-<resources><color name="ponto_launch_background">BACKGROUND</color></resources>
-'''.replace('BACKGROUND', background))
+<resources><color name="ponto_launch_background">#03446C</color></resources>
+''')
     for path in res.glob('values*/styles.xml'):
         tree = ET.parse(path)
         for style in tree.getroot().findall('style'):
