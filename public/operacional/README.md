@@ -28,6 +28,12 @@ O compositor recebe `get`, `funcPorPin` e `cargaEscala` do shell e monta um úni
 - Gestor, escala e intervalo usam módulos de apresentação sem duplicar apuração.
 - `quiosque.terminal` coordena PIN e confirmação; gravação fiscal, NSR, fila e comprovante permanecem no motor injetado pelo shell.
 
+## Preparação dos riscos — Etapa 0 (11/12/2026)
+
+`src/lib/preparation-risks.test.ts` executa os módulos reais com relógio, temporizadores e cliente de persistência simulados, sem conectar à nuvem. P1 envia duas filas independentes com o mesmo NSR; P2 envelhece a âncora e falha na renovação; P3 troca a conta entre agendamento e envio do empregador. Os três resultados seguros ainda falham e são marcados com `test.failing`, nunca `skip`/`todo`.
+
+O modo `PONTO_RISKS_STRICT=1 bun test src/lib/preparation-risks.test.ts` expõe as mesmas falhas e deve terminar com erro nesta etapa. O prazo de um ano do cenário P2 demonstra ausência de expiração, não define validade de produção. A [documentação da preparação](../../docs/etapa-0-preparacao-riscos.md) detalha os limites, decisões, fluxo dos APKs e a verificação pendente de backups. Não houve alteração nos módulos operacionais.
+
 ## Etapa 8 — limpeza final do shell
 
 Foram removidos somente oito corpos órfãos das telas substituídas: três gráficos antigos do painel, um status diário sem chamadas, o heatmap retirado da interface, duas ações da matriz antiga e a tela de lote sem entrada na interface. Os delegados globais ativos foram preservados.

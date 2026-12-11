@@ -1,3 +1,24 @@
+# Ponto Pro Gestão — README técnico atual
+
+## Arquitetura e execução
+
+- A aplicação web usa TanStack Start/React/TypeScript; `public/vip-ponto.html` mantém o motor operacional compartilhado por Gestor, Quiosque e Portal. A composição dos módulos está documentada em [public/operacional/README.md](public/operacional/README.md).
+- Os dados persistentes estão no serviço Supabase conectado. O armazenamento local é cache/contingência, com IndexedDB e fila offline; não substitui a fonte de verdade.
+- Gestor e Quiosque Android usam Capacitor, com configurações e ícones próprios. O workflow `.github/workflows/build-apk.yml` exige a suíte completa antes de iniciar a preparação Android das duas variantes.
+- Instalação: `bun install --frozen-lockfile`. Desenvolvimento: `bun run dev`. Testes: `bun run test`. Compilação: `bun run build`.
+
+## Etapa 0 — preparação dos riscos, sem mudança de regras
+
+Ver [o relatório técnico](docs/etapa-0-preparacao-riscos.md) para P1 (colisão de NSR), P2 (confiança da hora sem expiração) e P3 (gravação atrasada após trocar empresa), evidências, limites e backups.
+
+Os três testes em `src/lib/preparation-risks.test.ts` são **falhas esperadas**, não correções nem testes ignorados. `bun run test` os executa com `test.failing`. Para ver as três falhas reais: `PONTO_RISKS_STRICT=1 bun test src/lib/preparation-risks.test.ts` (saída não zero intencional). Uma correção futura exige remover a marca de falha esperada e manter a expectativa segura.
+
+Nenhuma marcação, NSR existente, cálculo ou regra de acesso é alterada pela preparação. O aplicativo permanece com no máximo quatro batidas por dia. Não houve publicação nem execução de geração/release dos APKs nesta etapa. A disponibilidade de backups diários ainda depende da conferência de datas em More → Database → Manage → Backups; exportação de dados não é prova de backup.
+
+## Brief original — histórico, não especificação técnica vigente
+
+O texto abaixo preserva o pedido original. Referências a aplicativo somente local, limites antigos, impressão automática e seis batidas **não descrevem o funcionamento atual**; não devem orientar novas alterações.
+
 # Ponto Pró Gestão 
 
 Crie o APP COMPLETO Ponto Pró Gestão em um único arquivo HTML + CSS + JS puro, sem React, sem Vite, sem backend, tudo em localStorage, responsivo para PC, tablet, celular e SUNMI D2 MINI 58mm. PADRÃO MTE PORTARIA 671/2021. NENHUM DETALHE PODE FALTAR.

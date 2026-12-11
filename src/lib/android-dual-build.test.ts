@@ -7,6 +7,16 @@ import gestorConfig from '../../capacitor.gestor.config.ts';
 const workflow = readFileSync('.github/workflows/build-apk.yml', 'utf8');
 const sunmiScript = readFileSync('scripts/configure-sunmi-printer.py', 'utf8');
 
+test('APKs aguardam a suíte completa de testes antes de preparar e compilar as duas variantes', () => {
+  assert.match(workflow, /tests:\s+name: Testes antes dos APKs/);
+  assert.match(workflow, /uses: oven-sh\/setup-bun@v2/);
+  assert.match(workflow, /run: bun install --frozen-lockfile/);
+  assert.match(workflow, /run: bun run test/);
+  assert.match(workflow, /build:\s+name: Compilar \$\{\{ matrix\.variant \}\}\s+needs: tests/);
+  assert.doesNotMatch(workflow, /continue-on-error|bun run test\s*\|\|/);
+  assert.ok(workflow.indexOf('run: bun run test') < workflow.indexOf('name: Preparar projeto Android'));
+});
+
 test('Android separa Quiosque e Gestor com IDs e destinos HTTPS corretos', () => {
   assert.equal(kioskConfig.appId, 'com.pontoprogestao.app');
   assert.equal(kioskConfig.server?.url, 'https://vippontopro.app/quiosque');

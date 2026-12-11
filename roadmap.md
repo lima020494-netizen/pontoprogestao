@@ -1,3 +1,10 @@
+# Etapa 0 — preparação dos riscos (somente prévia, sem mudar regras)
+- [x] Reproduzir P1/P2/P3 nos módulos reais com dependências simuladas; três falhas esperadas executadas e confirmadas em modo estrito.
+- [x] Atualizar README técnico atual, documentação de riscos e decisões; regras e dados existentes preservados.
+- [x] Exigir suíte completa antes de preparar/gerar as duas variantes dos APKs; workflow não disparado nesta etapa.
+- [x] Regressão local: 421 testes aprovados, incluindo três falhas esperadas; modo estrito confirmou as três falhas reais e três controles verdes; verificação de build OK.
+- [ ] Confirmar backups diários reais: aguarda captura/datas em More → Database → Manage → Backups; ferramentas não expõem o inventário.
+
 # Cores — volta da paleta original com contorno dourado (somente prévia)
 - [x] Paleta anterior restaurada em Gestor, Portal, /admin, PDFs, manifest e Capacitor; ícones SVG mantidos.
 - [x] Contorno dourado fino em hero, avatar/notificações, KPI Em jornada, botões principais e item ativo do menu; /admin no botão principal.

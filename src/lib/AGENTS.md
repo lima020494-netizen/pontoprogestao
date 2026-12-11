@@ -1,1 +1,3 @@
 - Keep administrative payload validation in admin-requests.ts and master/role authorization in developer-info.ts; sharing these rules with the license endpoint prevents PIN requirements from returning.
+- Risk-preparation tests run real operational modules with simulated dependencies and test.failing; strict mode exposes the same failures so known risks are not mislabeled as fixed.
+- Android regression tests require the full Bun test job to precede both variant builds; this prevents APK generation after unexpected test failures.

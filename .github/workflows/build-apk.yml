@@ -6,8 +6,22 @@ on:
   workflow_dispatch:
 
 jobs:
+  tests:
+    name: Testes antes dos APKs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Instalar dependencias dos testes
+        run: bun install --frozen-lockfile
+      - name: Executar suite de regressao
+        run: bun run test
+
   build:
     name: Compilar ${{ matrix.variant }}
+    needs: tests
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
