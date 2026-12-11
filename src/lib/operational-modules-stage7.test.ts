@@ -119,7 +119,7 @@ test('stage 7: fiscal punch and receipt engines remain byte-for-byte unchanged',
 
 test('stage 7: kiosk module is cached atomically without APIs, auth or company data',()=>{
   const sw=readFileSync('public/ponto-offline-sw.js','utf8');
-  assert.match(sw,/ponto-static-20261210-cores-v1/);assert.ok(sw.includes(`'/${path}'`));
+  assert.match(sw,/ponto-static-20261211-logos-v1/);assert.ok(sw.includes(`'/${path}'`));
   const assets=sw.slice(sw.indexOf('const ASSETS'),sw.indexOf('self.addEventListener'));
   assert.doesNotMatch(assets,/\/api\/|\/rest\/|\/auth\/|pontos_pendentes/);
 });

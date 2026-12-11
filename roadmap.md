@@ -1,3 +1,8 @@
+# Logos enviadas em 11/12/2026 — somente prévia
+- [x] Primeira imagem aplicada à identidade app/Gestor; segunda ao Quiosque; logos próprias preservadas.
+- [x] Favicon/PWA e arquivos usados pelo workflow Android atualizados; cache estático versionado.
+- [x] Prévia: logo do acesso carregou, ícones Android e favicon servidos, identidade padrão do Quiosque confirmada, sem erros; 421 testes e build OK. APKs e aparelhos não executados; nada publicado.
+
 # Etapa 0 — preparação dos riscos (somente prévia, sem mudar regras)
 - [x] Reproduzir P1/P2/P3 nos módulos reais com dependências simuladas; três falhas esperadas executadas e confirmadas em modo estrito.
 - [x] Atualizar README técnico atual, documentação de riscos e decisões; regras e dados existentes preservados.

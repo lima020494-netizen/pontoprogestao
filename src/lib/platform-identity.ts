@@ -1,7 +1,7 @@
-import officialLogo from "@/assets/ponto-pro-gestao-logo-v20261118.png.asset.json";
+import officialLogo from "@/assets/ponto-pro-gestao-logo-v20261211.jpg.asset.json";
 
 export const PLATFORM_LOGO = officialLogo.url;
-const legacyLogo = /(?:798df0df-fee7-4f44-b98f-df1e096c0ace|1fd9a036-8b2e-4139-ad92-09df31f88a47|\/vip-logo\.png(?:\?|$)|ponto-pro-gestao-logo\.jpg)/;
+const legacyLogo = /(?:ae7e3efd-d652-475f-b72c-6700a3abee4c|850b9e3c-2821-4e50-b800-4bd046c3f440|798df0df-fee7-4f44-b98f-df1e096c0ace|1fd9a036-8b2e-4139-ad92-09df31f88a47|\/vip-logo\.png(?:\?|$)|ponto-pro-gestao-logo\.jpg)/;
 export function resolvePlatformLogo(value: string) {
   return !value || legacyLogo.test(value) ? PLATFORM_LOGO : value;
 }

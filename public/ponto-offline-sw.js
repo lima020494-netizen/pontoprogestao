@@ -1,5 +1,5 @@
 /* Static files only. Never cache API/auth/company responses. */
-const CACHE = 'ponto-static-20261210-cores-v1';
+const CACHE = 'ponto-static-20261211-logos-v1';
 const SHELL = '/vip-ponto.html';
 const KIOSK_ASSETS = [SHELL, '/supabase-2.117.3.min.js',
   '/operacional/boot/namespace-v20261110-etapa1.js', '/operacional/core/formatos-v20261110-etapa1.js',
@@ -13,9 +13,9 @@ const KIOSK_ASSETS = [SHELL, '/supabase-2.117.3.min.js',
   '/operacional/domain/ocorrencias-v20261110-etapa2.js', '/operacional/domain/banco-v20261110-etapa2.js',
   '/operacional/reports/documentos-v20261110-etapa4.js', '/operacional/reports/folha-v20261110-etapa4.js',
   '/operacional/features/portal/portal-colaborador-v20261203.js', '/operacional/reports/nucleo-v20261110-etapa4.js',
-  '/ponto-offline-register.js', '/favicon-v20261118.png', '/favicon.png', '/favicon.ico', '/icon-quiosque.png',
-  '/pwa-icon-192-v20261118.png', '/pwa-icon-512-v20261118.png', '/pwa-icon-maskable-192-v20261118.png',
-  '/pwa-icon-maskable-512-v20261118.png', '/apple-touch-icon-v20261118.png', '/manifest.webmanifest'];
+  '/ponto-offline-register.js', '/favicon-v20261211.png', '/favicon.png', '/icon-quiosque.png',
+  '/pwa-icon-192-v20261211.png', '/pwa-icon-512-v20261211.png', '/pwa-icon-maskable-192-v20261211.png',
+  '/pwa-icon-maskable-512-v20261211.png', '/apple-touch-icon-v20261211.png', '/manifest.webmanifest', '/__l5e/assets-v1/16e55e34-2e08-4583-b3f0-b587b7678852/ponto-pro-gestao-logo-v20261211.jpg', '/__l5e/assets-v1/e9165a8d-c248-4149-a293-9f9fcc8b800d/ponto-pro-quiosque-logo-v20261211.jpg'];
 const MANAGER_ASSETS = ['/jspdf-2.5.1.umd.min.js', '/jspdf.plugin.autotable.min.js',
   '/jszip-3.10.1.min.js', '/xlsx-0.18.5.full.min.js', '/qrcode-generator.min.js',
   '/operacional/domain/painel-dia-v20261114.js', '/operacional/domain/painel-periodo-v20261118.js',
