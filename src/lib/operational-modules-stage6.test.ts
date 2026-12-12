@@ -102,7 +102,7 @@ test('stage 6: all legacy handlers delegate once and the composed namespace expo
 });
 
 test('stage 6: portal module is cached atomically without touching fiscal writes or sync',()=>{
-  const sw=readFileSync('public/ponto-offline-sw.js','utf8');assert.match(sw,/ponto-static-20261211-logos-v1/);assert.ok(sw.includes(`'/${path}'`));
+  const sw=readFileSync('public/ponto-offline-sw.js','utf8');assert.match(sw,/ponto-static-20261212-etapa-l-v1/);assert.ok(sw.includes(`'/${path}'`));
   const assets=sw.slice(sw.indexOf('const ASSETS'),sw.indexOf('self.addEventListener'));assert.doesNotMatch(assets,/\/api\/|\/rest\/|\/auth\/|pontos_pendentes/);
   assert.doesNotMatch(source,/\bfilaPonto\s*\(|\bnuvemPush\s*\(|\blocalStorage\b|\bindexedDB\b|\bsetInterval\s*\(|\bmovimentoBancoDia\s*\(|\bcalcBanco\s*\(/);
 });

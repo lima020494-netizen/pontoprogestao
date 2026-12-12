@@ -3,6 +3,12 @@
 - [x] Favicon/PWA e arquivos usados pelo workflow Android atualizados; cache estático versionado.
 - [x] Prévia: logo do acesso carregou, ícones Android e favicon servidos, identidade padrão do Quiosque confirmada, sem erros; 421 testes e build OK. APKs e aparelhos não executados; nada publicado.
 
+# Etapa L — logos finais e menu lateral (somente prévia)
+- [x] Primeira logo nova no bloqueio do Gestor e como padrão do /admin; endereço legado `/vip-logo.png` também substituído, sem remover a precedência da logo própria da empresa.
+- [x] Cache offline sem `/vip-logo.png`, avançado para `ponto-static-20261212-etapa-l-v1`; vitrine, login, abertura, troca de empresa, bloqueio e login do /admin conferidos na prévia.
+- [x] Moldura dourada somente no módulo selecionado da gaveta; seleção Painel → Banco conferida em 390×844, demais itens sem moldura e sem alterações de navegação.
+- [x] 421 testes aprovados; verificação visual isolada sem erros. Configurações do /admin com sessão master real não verificadas porque o backend externo não permite sessão pelas ferramentas. Nada publicado.
+
 # Etapa 0 — preparação dos riscos (somente prévia, sem mudar regras)
 - [x] Reproduzir P1/P2/P3 nos módulos reais com dependências simuladas; três falhas esperadas executadas e confirmadas em modo estrito.
 - [x] Atualizar README técnico atual, documentação de riscos e decisões; regras e dados existentes preservados.

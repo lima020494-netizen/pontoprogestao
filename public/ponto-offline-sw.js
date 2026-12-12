@@ -1,5 +1,5 @@
 /* Static files only. Never cache API/auth/company responses. */
-const CACHE = 'ponto-static-20261211-logos-v1';
+const CACHE = 'ponto-static-20261212-etapa-l-v1';
 const SHELL = '/vip-ponto.html';
 const KIOSK_ASSETS = [SHELL, '/supabase-2.117.3.min.js',
   '/operacional/boot/namespace-v20261110-etapa1.js', '/operacional/core/formatos-v20261110-etapa1.js',
@@ -25,7 +25,7 @@ const MANAGER_ASSETS = ['/jspdf-2.5.1.umd.min.js', '/jspdf.plugin.autotable.min.
   '/operacional/gestor/colaboradores-v20261121.js', '/operacional/gestor/visao-movel-v20261125.js',
   '/operacional/features/gestor/intervalo-refeicao-v20261202.js', '/operacional/reports/relatorios-analiticos-v20261120.js',
   '/operacional/gestor/matriz-escala-v20261112.js',
-  '/operacional/gestor/seletor-periodo-v20261118.js', '/vip-logo.png', '/icon-gestor.png'];
+  '/operacional/gestor/seletor-periodo-v20261118.js', '/icon-gestor.png'];
 const ASSETS = [...KIOSK_ASSETS, ...MANAGER_ASSETS];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(KIOSK_ASSETS)).then(() => self.skipWaiting()));

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Save, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { appSettingsSchema, type AppSettings } from "@/lib/app-settings";
+import { resolvePlatformLogo } from "@/lib/platform-identity";
 
 export function AdminSettings({ initial, api, onSave }: { initial: AppSettings; api: (body: Record<string, unknown>) => Promise<unknown>; onSave: (s: AppSettings) => void }) {
   const [s, setS] = useState(initial);
@@ -25,7 +26,7 @@ export function AdminSettings({ initial, api, onSave }: { initial: AppSettings; 
   const fields = [["nome","Responsável / desenvolvedor"],["empresa","Razão social do fabricante"],["tipoDoc","Tipo de documento"],["doc","CPF/CNPJ"],["email","E-mail de contato"],["telefone","Telefone / WhatsApp"],["cidade","Cidade / UF"],["registroINPI","Registro INPI"]] as const;
   return <form onSubmit={save} className="space-y-8">
     <section className="space-y-4"><h2 className="text-lg font-semibold">Identidade visual</h2>
-      <div className="flex flex-wrap items-center gap-4"><img src={s.logo_url || "/vip-logo.png"} alt="Logo do aplicativo" className="h-24 w-24 object-contain" /><label className="admin-btn-ghost flex cursor-pointer items-center gap-2"><Upload size={16} /> Escolher logo<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={e => logo(e.target.files?.[0])} /></label></div>
+      <div className="flex flex-wrap items-center gap-4"><img src={resolvePlatformLogo(s.logo_url)} alt="Logo do aplicativo" className="h-24 w-24 object-contain" /><label className="admin-btn-ghost flex cursor-pointer items-center gap-2"><Upload size={16} /> Escolher logo<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={e => logo(e.target.files?.[0])} /></label></div>
       <div className="grid gap-4 md:grid-cols-2">
         <label>Nome do aplicativo<input className="admin-input" value={s.app_name} onChange={e => update("app_name", e.target.value)} required /></label>
         <label>Endereço HTTPS da logo<input className="admin-input" type="url" value={s.logo_url.startsWith("https:") ? s.logo_url : ""} onChange={e => update("logo_url",e.target.value)} /></label>
