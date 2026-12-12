@@ -119,7 +119,7 @@ knownRisk('P2 [falha esperada]: uma âncora sem renovação por um ano não deve
   expect(state.confiavel).toBe(false);
 });
 
-knownRisk('P3 [falha esperada]: gravação agendada na empresa A não deve ser enviada à empresa B', async () => {
+test('P3 [corrigido na Etapa 1]: gravação agendada na empresa A não é enviada à empresa B', async () => {
   const f = await delayedWrite(true);
   expect(f.writes).toHaveLength(1);
   expect(JSON.stringify(f.original)).toBe(f.before);
@@ -148,4 +148,79 @@ test('controle P3: sem troca de empresa a gravação agendada permanece na empre
   expect(f.writes).toHaveLength(1);
   expect(f.writes[0].email_dono).toBe('empresa-a@example.invalid');
   expect(f.writes[0].dados).toEqual(f.original);
+});
+function dataModules(company: { atual: string }, extra: Record<string, unknown> = {}) {
+  const timers = new Map<number, () => unknown>();
+  let next = 0;
+  const modules = registry(['data/fila-offline-v20261110-etapa3.js', 'data/supabase-v20261110-etapa3.js'], {
+    setTimeout: (fn: () => unknown) => { timers.set(++next, fn); return next; },
+    clearTimeout: (id: number) => timers.delete(id), ...extra,
+  });
+  return { modules, timers };
+}
+
+test('P3: trocar de empresa cancela o temporizador e grava já na empresa de origem', async () => {
+  const company = { atual: 'empresa-a@example.invalid' };
+  const { modules, timers } = dataModules(company);
+  const writes: any[] = [];
+  const S: any = { getConta: () => company.atual, getUsuario: () => 'gestor@example.invalid',
+    sb: { from: () => ({ upsert: async (row: any) => { writes.push(row); return { error: null }; } }) },
+    chk: (r: any) => { if (r.error) throw r.error; }, cacheEstavelInvalidar: async () => {}, setNuvemOk: () => {} };
+  Object.assign(S, modules.obter('data.supabase').criar(S));
+  S.nuvemPush('empregador', { razao: 'Empresa A' });
+  expect(await S.encerrarConta()).toBe(1);
+  expect(timers.size).toBe(0);
+  company.atual = 'empresa-b@example.invalid';
+  expect(writes.map(w => w.email_dono)).toEqual(['empresa-a@example.invalid']);
+});
+
+test('P3: resposta de leitura iniciada antes da troca é descartada', async () => {
+  const company = { atual: 'empresa-a@example.invalid' };
+  const { modules } = dataModules(company);
+  let liberar: (v: unknown) => void = () => {};
+  const batidas: any[] = [];
+  const S: any = { getConta: () => company.atual, getNuvemDesde: () => '2026-12-01', addDias: (d: string) => d,
+    get: (k: string) => k === 'batidas' ? batidas : [], set: (_k: string, v: any) => { batidas.splice(0, batidas.length, ...v); },
+    sb: {} };
+  Object.assign(S, modules.obter('data.supabase').criar(S));
+  S.lerPontosNuvem = () => new Promise(r => { liberar = r; });
+  const carga = S.garantirHistorico('2026-11-01');
+  await S.encerrarConta();
+  liberar([{ nsr: '000000009', dados: { nsr: '000000009', pin: '1' } }]);
+  await carga;
+  expect(batidas).toHaveLength(0);
+});
+
+test('P3: sincronização da fila usa a empresa em que começou mesmo se a troca ocorrer no meio', async () => {
+  const company = { atual: 'empresa-a@example.invalid' };
+  const { modules } = dataModules(company);
+  const rows: any[] = [];
+  const removed: any[] = [];
+  const S: any = { getConta: () => company.atual, IDB: { mem: [] }, localStorage: { getItem: () => null, setItem: () => {} },
+    filaListar: async (conta: string) => { expect(conta).toBe('empresa-a@example.invalid'); return [punch('1', '08:00')]; },
+    get: () => [], chk: (r: any) => r, setNuvemOk: () => {}, atualizaStatus: () => {},
+    sb: { from: () => ({ upsert: async (r: any[]) => { company.atual = 'empresa-b@example.invalid'; rows.push(...r); return { error: null }; } }) } };
+  Object.assign(S, modules.obter('data.supabase').criar(S));
+  const fila = modules.obter('data.fila-offline').criar(S);
+  Object.assign(S, fila, { filaListar: S.filaListar, filaRemover: async (n: string[], conta: string) => removed.push([n, conta]) });
+  expect(await fila.sincronizarPendentes()).toBe(1);
+  expect(rows[0].email_dono).toBe('empresa-a@example.invalid');
+  expect(removed).toEqual([[['000000001'], 'empresa-a@example.invalid']]);
+});
+
+test('P3: fila offline grava por empresa e informa se a marcação ficou no aparelho', async () => {
+  const company = { atual: 'empresa-a@example.invalid' };
+  const { modules } = dataModules(company);
+  const stored: any[] = [];
+  const ls = new Map<string, string>();
+  const S: any = { getConta: () => company.atual, IDB: { mem: [] },
+    localStorage: { getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => ls.set(k, v) } };
+  Object.assign(S, modules.obter('data.fila-offline').criar(S));
+  S.idbTx = async (_m: string, fn: (s: any) => void) => fn({ put: (x: any) => stored.push(x) });
+  expect(await S.filaAdd(punch('1', '08:00'))).toBe(true);
+  expect(stored[0]).toMatchObject({ id: 'empresa-a@example.invalid|000000001', conta: 'empresa-a@example.invalid' });
+  S.idbTx = async () => { throw new Error('sem IDB'); };
+  expect(await S.filaAdd(punch('2', '08:01'), 'empresa-a@example.invalid')).toBe(true);
+  expect(S.pendentesLS('empresa-a@example.invalid')).toEqual(['000000001']);
+  expect(S.pendentesLS('empresa-b@example.invalid')).toEqual([]);
 });

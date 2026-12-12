@@ -1339,12 +1339,14 @@ async function carregarVinculo(email){
   const ativa=localStorage.getItem('vip:empresa-ativa:'+email);
   return VINCULO.empresas.some(v=>v.email===ativa)?ativa:email;
 }
-function trocarEmpresaVinculo(conta){
+async function trocarEmpresaVinculo(conta){
   if(!VINCULO.master) return;
   const ok=conta===VINCULO.master||VINCULO.empresas.some(v=>v.email===conta); if(!ok||conta===CONTA) return;
   const nome=conta===VINCULO.master?(VINCULO.nomeMaster||((get('empregador',{})||{}).fantasia)||'empresa titular'):(VINCULO.empresas.find(v=>v.email===conta)||{}).nome;
   try{sessionStorage.setItem('vip:troca-empresa',JSON.stringify({nome:nome||'empresa',em:Date.now()}));}catch(e){}
   const h=document.documentElement;h.setAttribute('data-troca','Abrindo '+(nome||'empresa')+'…');h.classList.add('troca-empresa');
+  // P3: grava na empresa atual o que estava agendado e descarta respostas antigas antes de trocar.
+  try{await DATA_NUCLEO.encerrarConta();}catch(e){}
   localStorage.setItem('vip:empresa-ativa:'+VINCULO.master,conta); location.reload();
 }
 function seletorVinculoHTML(){
@@ -1385,7 +1387,7 @@ let NUVEM_OK=false;
 let NUVEM_DESDE='';
 const DATA_NUCLEO=PontoProOperacional.obter('data.nucleo').criar({
   sb,localStorage,indexedDB:typeof indexedDB==='undefined'?null:indexedDB,
-  getConta:()=>CONTA,getShareData:()=>SHARE_DATA,
+  getConta:()=>CONTA,getUsuario:()=>EMAIL_SESSAO,getShareData:()=>SHARE_DATA,
   getCarregando:()=>CARREGANDO,setCarregando:v=>{CARREGANDO=v;},
   setNuvemOk:v=>{NUVEM_OK=v;},getNuvemDesde:()=>NUVEM_DESDE,setNuvemDesde:v=>{NUVEM_DESDE=v;},
   hojeISO:()=>hojeISO(),addDias:(d,n)=>addDias(d,n),
@@ -1495,7 +1497,7 @@ async function redefinirSenha(){
   await sb.auth.signOut();
   $('e-msg').innerHTML='<div class="alert ok">Senha redefinida. Faça login.</div>';
 }
-async function logoff(){try{await sb.auth.signOut();}catch(e){} localStorage.removeItem('vip:sessao');location.reload();}
+async function logoff(){try{await DATA_NUCLEO.encerrarConta();}catch(e){}try{await sb.auth.signOut();}catch(e){} localStorage.removeItem('vip:sessao');location.reload();}
 
 /* ============================== BOOT ============================== */
 async function iniciarApp(){
@@ -1748,10 +1750,13 @@ async function registrarPonto(){
     fonte:NTP_OK?'SERVIDOR':'LOCAL',fonteHora:HORA_OFICIAL.fonte(),horaSincronizadaEm:HORA_OFICIAL.sincronizadaEm(),sync:NTP_OK,offset:get('ntpOffset',0),gerenciador:GERENCIADOR?GERENCIADOR.nome:'—',
     criadoEm:agora.toISOString()};
   const all=get('batidas',[]); all.push(b); set('batidas',all); // 1º salva no aparelho
+  // P3: o comprovante só aparece depois que a marcação está gravada no aparelho (cache + fila offline).
+  const naFila=await filaAdd(b),noCache=get('batidas',[]).some(x=>x.nsr===b.nsr);
+  if(!naFila&&!noCache) return toast('Não foi possível salvar a marcação neste aparelho. Tente novamente.',5000);
   confirmacaoRapida(f,b);                                        // overlay 2s e volta à tela limpa
   imprimirComprovante(b);                                        // imprime 58mm imediato
   log(`Batida registrada NSR ${b.nsr} — ${f.nome} ${b.hora} (${b.tipo})`);
-  await Promise.all([filaAdd(b).then(()=>sincronizarPendentes()).then(atualizaStatus),new Promise(r=>setTimeout(r,600))]); // fila IndexedDB → nuvem; botão "Registrando..." visível durante o processamento
+  await Promise.all([sincronizarPendentes().then(atualizaStatus),new Promise(r=>setTimeout(r,600))]); // fila IndexedDB → nuvem; botão "Registrando..." visível durante o processamento
   }finally{
     if(btnBater){btnBater.disabled=false;btnBater.removeAttribute('aria-busy');btnBater.textContent=btnBater.dataset.rotulo||'Registrar';}
   }

@@ -4,10 +4,15 @@
 
    function criar(S){
   const NUVEM_TIMERS={};
-  const linhaFunc=f=>{const d=Object.assign({},f);delete d.jornada;return {email_dono:S.getConta(),pin:f.pin,nome:f.nome||'(sem nome)',cpf:f.cpf||null,cargo:f.cargo||null,
+  // P3: geração da sessão de empresa; trocar de empresa avança e invalida respostas pendentes.
+  let GERACAO=0;
+  const usuarioAtual=()=>typeof S.getUsuario==='function'?S.getUsuario():null;
+  function contexto(){return {conta:S.getConta(),usuario:usuarioAtual(),sessao:GERACAO};}
+  function vigente(ctx){return !!ctx&&ctx.sessao===GERACAO&&ctx.conta===S.getConta()&&ctx.usuario===usuarioAtual();}
+  const linhaFunc=(f,conta=S.getConta())=>{const d=Object.assign({},f);delete d.jornada;return {email_dono:conta,pin:f.pin,nome:f.nome||'(sem nome)',cpf:f.cpf||null,cargo:f.cargo||null,
     departamento:f.departamento||null,escala:f.escala||null,status:f.status||'Ativo',ativo:f.status!=='Desligado',
     inicio_vigencia_banco_horas:(f.inicioVigenciaBancoHoras||f.bancoInicio)||null,intervalo:f.intervalo||null,dados:d};};
-  const linhaPonto=b=>({email_dono:S.getConta(),nsr:b.nsr,pin:b.pin,data:b.data,hora:b.hora,tipo:b.tipo,timestamp:b.criadoEm||new Date().toISOString(),origem:b.fonte||'LOCAL',dados:b});
+  const linhaPonto=(b,conta=S.getConta())=>({email_dono:conta,nsr:b.nsr,pin:b.pin,data:b.data,hora:b.hora,tipo:b.tipo,timestamp:b.criadoEm||new Date().toISOString(),origem:b.fonte||'LOCAL',dados:b});
   function janelaNuvemDesde(){return S.addDias(S.hojeISO().slice(0,8)+'01',-1);} // mês corrente + véspera (virada noturna)
   async function lerPontosNuvem(conta,desde,ate){
     const rows=[],tamanho=1000;
@@ -24,8 +29,8 @@
     const inicios=S.get('funcionarios',[]).map(f=>f.inicioVigenciaBancoHoras||f.bancoInicio||f.admissao||dataIni);
     const desde=S.addDias([dataIni,...inicios].filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0]||dataIni,-1);
     if(desde>=S.getNuvemDesde())return;
-    const conta=S.getConta(),rows=await S.lerPontosNuvem(conta,desde,S.getNuvemDesde());
-    if(S.getConta()!==conta)return;
+    const ctx=contexto(),conta=ctx.conta,rows=await S.lerPontosNuvem(conta,desde,S.getNuvemDesde());
+    if(!vigente(ctx))return;
     const mapa=new Map(S.get('batidas',[]).map(b=>[b.nsr,b]));
     rows.forEach(r=>r.dados&&mapa.set(r.nsr,r.dados));
     S.set('batidas',[...mapa.values()]);
@@ -33,26 +38,27 @@
   async function carregarNuvem(forcar=false){
     if(!S.sb||!S.getConta()||S.getCarregando())return;
     S.setCarregando(true);
-    const conta=S.getConta();
+    const ctx=contexto(),conta=ctx.conta;
     try{
       if(!await sincronizarEscalaPendente())throw new Error('Escala offline pendente; preservando edição local.');
       S.setNuvemDesde(S.janelaNuvemDesde());
       await S.sincronizarPendentes();
       const rs=await Promise.all([
         S.lerEstavel(conta,'empregador',()=>S.sb.from('empregador').select('dados').eq('email_dono',conta).maybeSingle(),forcar),
-        S.sb.from('funcionarios').select('pin,dados').eq('email_dono',S.getConta()),
-        S.lerPontosNuvem(S.getConta(),S.getNuvemDesde()).then(data=>({data})),
+        S.sb.from('funcionarios').select('pin,dados').eq('email_dono',conta),
+        S.lerPontosNuvem(conta,S.getNuvemDesde()).then(data=>({data})),
         S.lerEstavel(conta,'feriados',()=>S.sb.from('feriados').select('dados,data,nome,tipo').eq('conta',conta),forcar),
-        S.sb.from('dados').select('chave,valor').eq('conta',S.getConta()),
-        S.sb.from('logs').select('quando,por,acao').eq('email_dono',S.getConta()).order('quando',{ascending:false}).limit(50),
-        S.sb.from('escala').select('semana,dados').eq('email_dono',S.getConta())]);
+        S.sb.from('dados').select('chave,valor').eq('conta',conta),
+        S.sb.from('logs').select('quando,por,acao').eq('email_dono',conta).order('quando',{ascending:false}).limit(50),
+        S.sb.from('escala').select('semana,dados').eq('email_dono',conta)]);
       rs.forEach(S.chk);
-      if(S.getConta()!==conta)return;
+      if(!vigente(ctx))return;
       const [emp,fun,pon,fer,gen,lg,es]=rs;
       (gen.data||[]).forEach(r=>{if(!['funcionarios','batidas','empregador','feriados','logs'].includes(r.chave))S.set(r.chave,r.valor);});
       if(emp.data&&emp.data.dados)S.set('empregador',emp.data.dados);
       S.set('funcionarios',(fun.data||[]).map(r=>{const d=Object.assign({pin:r.pin},r.dados||{});delete d.jornada;return d;}));
-      const filaB=await S.filaListar(),pend=new Set(S.pendentes()),mapa=new Map();
+      const filaB=await S.filaListar(conta);if(!vigente(ctx))return;
+      const pend=new Set(S.pendentes()),mapa=new Map();
       (pon.data||[]).forEach(r=>r.dados&&mapa.set(r.nsr,r.dados));
       S.get('batidas',[]).filter(b=>pend.has(b.nsr)).forEach(b=>mapa.set(b.nsr,b));
       filaB.forEach(b=>mapa.set(b.nsr,b));
@@ -68,35 +74,48 @@
     S.atualizaStatus();
   }
   function nuvemPush(k,v){
+    const ctx=contexto(),id=ctx.conta+'|'+k;
     if(['escalas','logsEscala'].includes(k)){
       guardarEscalaPendente(k,v);
-      if(!S.sb||!S.getConta())return;
-      clearTimeout(NUVEM_TIMERS[k]);
-      NUVEM_TIMERS[k]=setTimeout(()=>sincronizarEscalaPendente(),400);return;
+      if(!S.sb||!ctx.conta)return;
+      if(NUVEM_TIMERS[id])clearTimeout(NUVEM_TIMERS[id].timer);
+      NUVEM_TIMERS[id]={k,v,ctx,escala:true,timer:setTimeout(()=>{delete NUVEM_TIMERS[id];if(vigente(ctx))sincronizarEscalaPendente();},400)};return;
     }
-    if(!S.sb||!S.getConta())return;
-    clearTimeout(NUVEM_TIMERS[k]);
-    NUVEM_TIMERS[k]=setTimeout(()=>S.nuvemPushAgora(k,v),400);
+    if(!S.sb||!ctx.conta)return;
+    if(NUVEM_TIMERS[id])clearTimeout(NUVEM_TIMERS[id].timer);
+    // A gravação leva a empresa, o usuário e a sessão do momento em que foi agendada.
+    NUVEM_TIMERS[id]={k,v,ctx,timer:setTimeout(()=>{delete NUVEM_TIMERS[id];return S.nuvemPushAgora(k,v,ctx);},400)};
   }
-  async function nuvemPushAgora(k,v){
+  // Antes de trocar de empresa ou sair: cancela temporizadores, grava já o que estava agendado
+  // na empresa de origem e invalida respostas ainda em curso da sessão anterior.
+  async function encerrarConta(){
+    const pendentes=Object.keys(NUVEM_TIMERS).map(id=>{const t=NUVEM_TIMERS[id];clearTimeout(t.timer);delete NUVEM_TIMERS[id];return t;});
+    GERACAO++;
+    for(const t of pendentes)if(!t.escala)try{await S.nuvemPushAgora(t.k,t.v,t.ctx);}catch(e){}
+    return pendentes.length;
+  }
+  async function nuvemPushAgora(k,v,ctx=contexto()){
     if(['batidas','logs','pontos_pendentes','ntpOffset'].includes(k))return;
+    const conta=ctx&&ctx.conta;if(!conta)return false;
+    // Sessão do usuário mudou desde o agendamento: não grava com outra identidade.
+    if(ctx.usuario!==usuarioAtual())return false;
     try{
-      if(k==='empregador')S.chk(await S.sb.from('empregador').upsert({email_dono:S.getConta(),dados:v,atualizado_em:new Date().toISOString()},{onConflict:'email_dono'}));
+      if(k==='empregador')S.chk(await S.sb.from('empregador').upsert({email_dono:conta,dados:v,atualizado_em:new Date().toISOString()},{onConflict:'email_dono'}));
       else if(k==='funcionarios'){
-        if(v.length)S.chk(await S.sb.from('funcionarios').upsert(v.map(S.linhaFunc),{onConflict:'email_dono,pin'}));
-        let q=S.sb.from('funcionarios').delete().eq('email_dono',S.getConta());
+        if(v.length)S.chk(await S.sb.from('funcionarios').upsert(v.map(f=>S.linhaFunc(f,conta)),{onConflict:'email_dono,pin'}));
+        let q=S.sb.from('funcionarios').delete().eq('email_dono',conta);
         if(v.length)q=q.not('pin','in',`(${v.map(f=>'"'+f.pin+'"').join(',')})`);
         S.chk(await q);
       }
-      else if(k==='escalas'){const rows=Object.entries(v||{}).map(([s,d])=>({email_dono:S.getConta(),semana:s,dados:d}));
+      else if(k==='escalas'){const rows=Object.entries(v||{}).map(([s,d])=>({email_dono:conta,semana:s,dados:d}));
         if(rows.length)S.chk(await S.sb.from('escala').upsert(rows,{onConflict:'email_dono,semana'}));}
-      else if(k==='feriados'){S.chk(await S.sb.from('feriados').delete().eq('conta',S.getConta()));
-        if(v.length)S.chk(await S.sb.from('feriados').upsert(v.map(f=>({conta:S.getConta(),data:f.data,nome:f.nome,tipo:f.tipo,dados:f})),{onConflict:'conta,data,nome'}));}
-      else S.chk(await S.sb.from('dados').upsert({conta:S.getConta(),chave:k,valor:v,atualizado_em:new Date().toISOString()},{onConflict:'conta,chave'}));
-      if(['empregador','feriados'].includes(k))await S.cacheEstavelInvalidar(S.getConta(),k);
-      S.setNuvemOk(true);
+      else if(k==='feriados'){S.chk(await S.sb.from('feriados').delete().eq('conta',conta));
+        if(v.length)S.chk(await S.sb.from('feriados').upsert(v.map(f=>({conta:conta,data:f.data,nome:f.nome,tipo:f.tipo,dados:f})),{onConflict:'conta,data,nome'}));}
+      else S.chk(await S.sb.from('dados').upsert({conta:conta,chave:k,valor:v,atualizado_em:new Date().toISOString()},{onConflict:'conta,chave'}));
+      if(['empregador','feriados'].includes(k))await S.cacheEstavelInvalidar(conta,k);
+      if(conta===S.getConta())S.setNuvemOk(true);
       return true;
-    }catch(e){S.setNuvemOk(false);console.warn('Falha ao sincronizar com a nuvem:',k,e);return false;}
+    }catch(e){if(conta===S.getConta())S.setNuvemOk(false);console.warn('Falha ao sincronizar com a nuvem:',k,e);return false;}
   }
   const ESCALA_GRAVACOES=new Map();let ESCALA_SYNC=null;
   function guardarEscalaPendente(k,v){
@@ -118,7 +137,7 @@
         if(!raw)try{raw=(await S.cacheEstavelTx('readonly',s=>s.get(id)))?.raw;}catch(e){}
         if(!raw)continue;
         if(!S.sb||S.getConta()!==conta)return false;
-        if(!await S.nuvemPushAgora(k,JSON.parse(raw)))return false;
+        if(!await S.nuvemPushAgora(k,JSON.parse(raw),{conta,usuario:usuarioAtual(),sessao:GERACAO}))return false;
         if(S.getConta()!==conta)return false;
         if(S.localStorage.getItem(chave)&&S.localStorage.getItem(chave)!==raw)return false;
         S.localStorage.removeItem(chave);
@@ -141,11 +160,11 @@
     try{
       const mf=new Map();todos('funcionarios').filter(f=>f&&f.pin).forEach(f=>mf.set(String(f.pin),Object.assign({},f,{pin:String(f.pin),inicioVigenciaBancoHoras:f.inicioVigenciaBancoHoras||f.bancoInicio})));
       const funcs=[...mf.values()];
-      if(funcs.length)S.chk(await S.sb.from('funcionarios').upsert(funcs.map(S.linhaFunc),{onConflict:'email_dono,pin'}));
+      if(funcs.length)S.chk(await S.sb.from('funcionarios').upsert(funcs.map(f=>S.linhaFunc(f)),{onConflict:'email_dono,pin'}));
       const mp=new Map();
       [...todos('batidas'),...todos('pontos'),...todos('pontos_pendentes')].filter(b=>b&&typeof b==='object'&&b.nsr)
         .forEach(b=>{const n=String(b.nsr).padStart(9,'0');mp.set(n,Object.assign({},b,{nsr:n}));});
-      const rows=[...mp.values()].map(S.linhaPonto);
+      const rows=[...mp.values()].map(b=>S.linhaPonto(b));
       for(let i=0;i<rows.length;i+=500)S.chk(await S.sb.from('pontos').upsert(rows.slice(i,i+500),{onConflict:'email_dono,nsr'}));
       const ml=new Map();
       [...todos('logs'),...todos('historico'),...todos('historico_acoes')].filter(x=>x&&(x.acao||x.texto))
@@ -164,7 +183,7 @@
       return msg;
     }catch(e){console.warn('Migração falhou',e);return 'Migração falhou: '+(e.message||e);}
   }
-  return {linhaFunc,linhaPonto,janelaNuvemDesde,lerPontosNuvem,garantirHistorico,carregarNuvem,nuvemPush,nuvemPushAgora,guardarEscalaPendente,sincronizarEscalaPendente,migrarTudoSunmiParaSupabase};
+  return {contexto,vigente,encerrarConta,linhaFunc,linhaPonto,janelaNuvemDesde,lerPontosNuvem,garantirHistorico,carregarNuvem,nuvemPush,nuvemPushAgora,guardarEscalaPendente,sincronizarEscalaPendente,migrarTudoSunmiParaSupabase};
 
   }
 
